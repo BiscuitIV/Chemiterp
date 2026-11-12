@@ -1,0 +1,2047 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chemiterp</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400..700;1,400..700&display=swap">
+<style>
+/* Studio sheet (from the portfolio site): light gray paper, near-black ink, gray hairlines,
+   one cobalt accent, one sans family. Each question is still one sheet with a ruled title
+   block, a big sheet number in the margin, and grading-pencil marks for feedback. */
+:root {
+  /* color */
+  --paper: #F7F7F5;          /* page, buttons, inputs, cards */
+  --paper-2: #EDEDEA;        /* tinted boxes: title block, notices, table heads, hovered items */
+  --ink: #111214;
+  --ink-2: #5E5F63;          /* 5.4:1 on --paper-2 */
+  --rule: #D7D7D2;           /* soft row separators */
+  --edge: #BEBEB8;           /* hairline on boxes, buttons and inputs */
+  --pen: #2350D8;            /* cobalt accent: 6.1:1 on --paper, 5.6:1 on --paper-2 */
+  --pen-ink: #F7F7F5;
+  --mark: #B02A17;           /* red grading pencil, wrong and destructive: 5.5:1 / 4.9:1 */
+  --ok: #2E6B4A;             /* forest, right: 6.0:1 / 5.4:1 */
+  --tint-pen: rgba(35, 80, 216, 0.08);
+  --tint-ok: rgba(46, 107, 74, 0.10);
+  --tint-bad: rgba(176, 42, 23, 0.08);
+
+  /* type: one family; the token names say the voice (display titles, body text, data/labels) */
+  --font-display: "Inter Tight", system-ui, sans-serif;
+  --font-body: "Inter Tight", system-ui, sans-serif;
+  --font-mono: "Inter Tight", system-ui, sans-serif;
+  --t-xs: 0.75rem; --t-sm: 0.875rem; --t-md: 1.125rem; --t-lg: 1.5rem;
+  --t-xl: 1.75rem; --t-2xl: 2.5rem; --t-3xl: 4.5rem; --t-4xl: 6rem;
+
+  /* space */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+
+  /* shape: small parts / buttons (chip) / boxes */
+  --r1: 2px; --r2: 3px; --r3: 4px;
+  --bw: 1px;
+  --shadow-1: none;
+  --shadow-2: 0 2px 8px rgba(17, 18, 20, 0.10);
+
+  /* motion */
+  --dur-1: 110ms; --dur-2: 200ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* ---------- base ---------- */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--paper); }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--t-md);
+  line-height: 1.5;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+.app {
+  max-width: 1120px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: var(--s5) var(--s8);
+}
+sub, sup { font-size: 0.72em; line-height: 0; }
+.f { white-space: nowrap; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; margin: 0; }
+p { margin: 0; }
+:focus-visible { outline: 2px solid var(--pen); outline-offset: var(--s1); border-radius: var(--r1); }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.eyebrow { font-family: var(--font-mono); font-weight: 500; font-size: var(--t-xs); letter-spacing: 0.06em; text-transform: uppercase; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.muted { color: var(--ink-2); }
+
+/* =========================================================
+   PRIMITIVES — every screen is built from these.
+   ========================================================= */
+
+/* Button: primary / secondary / ghost / danger, size sm. Label voice, chip corners */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  min-height: 40px; padding: 0 var(--s4);
+  font-family: var(--font-mono); font-weight: 600; font-size: var(--t-xs);
+  letter-spacing: 0.06em; text-transform: uppercase;
+  border: var(--bw) solid transparent; border-radius: var(--r2);
+  background: transparent; color: var(--ink); cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease), text-decoration-color var(--dur-1) var(--ease);
+  text-decoration: none; white-space: nowrap;
+}
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn--primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn--primary:hover:not(:disabled) { background: var(--pen); border-color: var(--pen); color: var(--pen-ink); }
+.btn--secondary { background: var(--paper); border-color: var(--edge); }
+.btn--secondary:hover:not(:disabled) { border-color: var(--pen); color: var(--pen); }
+.btn--ghost {
+  color: var(--ink-2); padding: 0 var(--s2);
+  text-decoration: underline transparent; text-decoration-thickness: 0.08em; text-underline-offset: 0.25em;
+}
+.btn--ghost:hover:not(:disabled) { color: var(--ink); text-decoration-color: var(--pen); }
+.btn--danger { background: var(--paper); color: var(--mark); border-color: var(--mark); }
+.btn--danger:hover:not(:disabled) { background: var(--tint-bad); }
+.btn--sm { min-height: 32px; padding: 0 var(--s3); }
+.btn svg { width: 16px; height: 16px; flex: none; }
+
+/* Card: base + flat / outlined / interactive */
+.card { background: var(--paper); border: var(--bw) solid var(--edge); border-radius: var(--r3); padding: var(--s5); box-shadow: var(--shadow-1); }
+.card--flat { border-color: transparent; background: var(--paper-2); }
+.card--outlined { background: transparent; }
+.card--interactive { cursor: pointer; transition: border-color var(--dur-1) var(--ease); }
+.card--interactive:hover { border-color: var(--pen); }
+
+/* Menu: trigger + popover, items, divider */
+.menu { position: relative; display: inline-block; }
+.menu__panel {
+  position: absolute; right: 0; top: calc(100% + var(--s1)); z-index: 20;
+  min-width: 260px; max-width: min(320px, calc(100vw - 32px));
+  background: var(--paper); border: var(--bw) solid var(--edge); border-radius: var(--r3);
+  box-shadow: var(--shadow-2); padding: var(--s1) 0;
+}
+.menu__label { padding: var(--s2) var(--s4) var(--s1); }
+.menu__item {
+  display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: var(--s3);
+  padding: var(--s2) var(--s4); border: 0; background: none; color: var(--ink); text-align: left;
+  font: inherit; font-size: var(--t-sm); cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+}
+.menu__item:hover, .menu__item:focus-visible { background: var(--paper-2); color: var(--pen); outline: none; }
+.menu__item--danger { color: var(--mark); }
+.menu__item--danger:hover, .menu__item--danger:focus-visible { background: var(--tint-bad); color: var(--mark); }
+.menu__item .mono { color: var(--ink-2); font-size: var(--t-xs); }
+.menu__divider { height: 1px; background: var(--rule); margin: var(--s1) 0; }
+
+/* Input + select */
+.input, .select {
+  min-height: 40px; padding: 0 var(--s3);
+  font-family: var(--font-mono); font-size: var(--t-md); font-variant-numeric: tabular-nums; color: var(--ink);
+  background: var(--paper); border: var(--bw) solid var(--edge); border-radius: var(--r2);
+  transition: border-color var(--dur-1) var(--ease);
+}
+.input:hover, .select:hover { border-color: var(--ink-2); }
+.input:focus, .select:focus { border-color: var(--pen); outline: 2px solid var(--tint-pen); outline-offset: 0; }
+.input--sm { width: 64px; text-align: center; }
+.input--rx { flex: 1 1 320px; min-width: 0; font-family: var(--font-mono); }
+.input--num { width: 180px; max-width: 100%; }
+.select { font-family: var(--font-body); padding-right: var(--s2); }
+.is-right .input, .is-right .select, .input.is-right, .select.is-right { border-color: var(--ok); }
+.is-wrong .input, .is-wrong .select, .input.is-wrong, .select.is-wrong { border-color: var(--mark); }
+
+/* Choice: segmented options (radio buttons) */
+.choice { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.choice--stack { flex-direction: column; }
+.choice__opt {
+  min-height: 40px; padding: var(--s2) var(--s3);
+  border: var(--bw) solid var(--edge); border-radius: var(--r2);
+  background: var(--paper); color: var(--ink);
+  font-family: var(--font-body); font-size: var(--t-md); text-align: left; cursor: pointer;
+  transition: border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease);
+}
+.choice__opt:hover:not(:disabled) { border-color: var(--ink-2); }
+.choice__opt[aria-checked="true"] { border-color: var(--pen); background: var(--tint-pen); box-shadow: inset 0 0 0 1px var(--pen); }
+.choice__opt:disabled { cursor: default; }
+.choice__opt.is-right { border-color: var(--ok); background: var(--tint-ok); box-shadow: inset 0 0 0 1px var(--ok); }
+.choice__opt.is-wrong { border-color: var(--mark); background: var(--tint-bad); box-shadow: inset 0 0 0 1px var(--mark); }
+
+/* Badge */
+.badge {
+  display: inline-flex; align-items: center; gap: var(--s1);
+  padding: 2px var(--s2); border-radius: var(--r1);
+  font-family: var(--font-mono); font-size: var(--t-xs); font-weight: 500; letter-spacing: 0.06em;
+  text-transform: uppercase; font-variant-numeric: tabular-nums;
+  border: var(--bw) solid var(--edge); color: var(--ink-2); background: var(--paper);
+}
+.badge--ok { color: var(--ok); border-color: var(--ok); }
+.badge--bad { color: var(--mark); border-color: var(--mark); }
+.badge--pen { color: var(--pen); border-color: var(--pen); }
+
+/* Notice: tinted background + icon, no side rail */
+.notice { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3) var(--s4); border-radius: var(--r3); background: var(--paper-2); color: var(--ink-2); font-size: var(--t-sm); }
+.notice--ok { background: var(--tint-ok); }
+.notice--bad { background: var(--tint-bad); }
+.notice svg { color: var(--pen); flex: none; width: 18px; height: 18px; margin-top: 2px; }
+
+/* Pencil marks (hand-drawn) */
+.pencil { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.pencil--ok { stroke: var(--ok); }
+.pencil--bad { stroke: var(--mark); }
+
+/* =========================================================
+   SCREENS
+   ========================================================= */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; padding-bottom: var(--s3); margin-bottom: var(--s5); border-bottom: var(--bw) solid var(--ink); }
+.brand { display: flex; align-items: baseline; gap: var(--s3); background: none; border: 0; padding: 0; color: var(--ink); cursor: pointer; text-align: left; font: inherit; }
+.brand__mark { font-family: var(--font-mono); font-weight: 600; font-size: var(--t-xs); letter-spacing: 0.06em; text-transform: uppercase; transition: color var(--dur-1) var(--ease); }
+.brand__title { font-family: var(--font-display); font-weight: 600; font-size: var(--t-xl); letter-spacing: -0.02em; }
+.brand__mark { color: var(--ink-2); }
+.brand:hover .brand__mark, .brand:focus-visible .brand__mark { color: var(--pen); }
+.topbar__actions { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
+/* Three columns so the middle control sits at the true center; wraps on narrow screens. */
+@media (min-width: 821px) {
+  .topbar { display: grid; grid-template-columns: 1fr auto 1fr; }
+  .topbar > .brand { justify-self: start; }
+  .topbar__actions { justify-self: end; }
+}
+
+/* home */
+.home { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: var(--s7); align-items: start; }
+.hero { display: grid; gap: var(--s3); padding-bottom: var(--s6); }
+.hero h1 { font-size: clamp(3.5rem, 7.4vw, 7rem); line-height: 0.9; letter-spacing: -0.03em; }
+.hero h1 em { font-style: normal; color: var(--ink-2); }
+.hero p { max-width: 46ch; color: var(--ink-2); }
+.papers { display: grid; }
+.paper {
+  display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: var(--s4); align-items: center;
+  padding: var(--s3) 0; border-bottom: var(--bw) solid var(--rule);
+}
+.paper__code { font-family: var(--font-display); font-weight: 600; font-size: var(--t-2xl); line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.paper__meta { display: grid; gap: 2px; min-width: 0; }
+.paper__title { font-weight: 600; }
+.paper__right { display: flex; gap: var(--s3); align-items: center; }
+.side { display: grid; gap: var(--s5); }
+.main-col { display: grid; gap: var(--s5); }
+.weak { display: grid; }
+.weak--cols { grid-template-columns: 1fr 1fr; column-gap: var(--s5); }
+.weak--cols > .weak__row:last-child { border-bottom: var(--bw) solid var(--rule); }
+.weak__row { display: flex; justify-content: space-between; gap: var(--s3); font-size: var(--t-sm); padding-block: var(--s2); border-bottom: var(--bw) solid var(--rule); }
+.weak__row:last-child { border-bottom: 0; }
+button.weak__row { width: 100%; background: none; border-inline: 0; border-top: 0; padding-inline: 0; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
+button.weak__row:hover > span:first-child { color: var(--pen); }
+
+/* sheet (question) */
+/* Progress ticks are buttons: a 20px hit area with the 4px bar drawn by ::before. */
+.ticks { display: flex; gap: var(--s1); }
+.tick { flex: 1; min-width: 0; height: 20px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; align-items: center; }
+.tick::before { content: ''; height: 4px; border-radius: var(--r1); background: var(--rule); transition: height var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease); }
+.tick:hover::before { background: var(--edge); }
+.tick--done::before, .tick--done:hover::before { background: var(--ink-2); }
+.tick--ok::before, .tick--ok:hover::before { background: var(--ok); }
+.tick--part::before, .tick--part:hover::before { background: var(--pen); opacity: 0.45; }
+.tick--bad::before, .tick--bad:hover::before { background: var(--mark); }
+.tick.is-now::before { height: 8px; }
+.tick.is-now:not(.tick--ok):not(.tick--part):not(.tick--bad)::before { background: var(--pen); }
+.tick:focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.sheet { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); max-width: 760px; margin-inline: auto; }
+.sheet__num { font-family: var(--font-display); font-weight: 600; font-size: var(--t-2xl); line-height: 0.8; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--ink); display: flex; align-items: baseline; gap: var(--s3); min-width: 0; }
+.sheet__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2) var(--s4); flex-wrap: wrap; }
+.sheet__meta { font-size: var(--t-sm); color: var(--ink-2); }
+.sheet__num small { display: block; font-family: var(--font-mono); font-weight: 500; font-size: var(--t-xs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.sheet__body { display: grid; gap: var(--s5); min-width: 0; max-width: 760px; }
+.prompt { display: block; max-width: 68ch; }
+.prompt .eq { font-family: var(--font-body); font-size: 1.15em; margin-block: var(--s4); text-align: center; overflow-x: auto; line-height: 1.9; white-space: pre-wrap; }
+.prompt .data { font-family: var(--font-mono); font-size: var(--t-sm); font-variant-numeric: tabular-nums; color: var(--ink-2); margin-top: var(--s3); }
+.datatable { border-collapse: collapse; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.datatable th, .datatable td { border: var(--bw) solid var(--edge); padding: var(--s1) var(--s3); text-align: left; }
+.datatable td.mono { text-align: right; }
+.datatable th { font-family: var(--font-mono); font-weight: 500; font-size: var(--t-xs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); background: var(--paper-2); }
+.figure { max-width: 520px; width: 100%; }
+.figure svg { width: 100%; height: auto; display: block; }
+.figure text { fill: var(--ink); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.parts { display: grid; gap: var(--s5); }
+.part { display: grid; gap: var(--s2); }
+.part__label { font-weight: 600; }
+.row { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
+.unit { font-family: var(--font-mono); color: var(--ink-2); }
+.formation { display: grid; gap: var(--s2); }
+.formation__line { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.ranking { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.ranking .lt { font-family: var(--font-mono); color: var(--ink-2); }
+.ratelaw { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.ratelaw__term { display: inline-flex; align-items: flex-start; gap: 2px; }
+.ratelaw__term .input { width: 52px; min-height: 32px; font-size: var(--t-sm); }
+
+.actions { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: center; padding-top: var(--s2); }
+
+/* feedback */
+.feedback { display: grid; gap: var(--s5); padding-top: var(--s5); border-top: var(--bw) solid var(--ink); }
+.verdict { display: flex; align-items: center; gap: var(--s4); }
+.verdict svg { width: 52px; height: 52px; flex: none; }
+.verdict h2 { font-size: var(--t-xl); line-height: 1.1; }
+.verdict .mono { color: var(--ink-2); }
+.results-parts { display: grid; gap: var(--s2); }
+.rp { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: var(--s2); align-items: start; font-size: var(--t-sm); }
+.rp svg { width: 20px; height: 20px; margin-top: 1px; }
+.rp__msg { color: var(--ink-2); }
+.rp__msg strong { color: var(--ink); font-weight: 600; }
+.work { display: grid; gap: var(--s3); }
+.work h3, .rules h3 { font-size: var(--t-lg); line-height: 1.2; }
+.work ol { margin: 0; padding-left: var(--s5); display: grid; gap: var(--s2); }
+.work li::marker { font-family: var(--font-mono); color: var(--pen); }
+.rules ul { margin: var(--s3) 0 0; padding: 0; list-style: none; display: grid; gap: var(--s2); }
+.rules li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: var(--s2); font-size: var(--t-sm); }
+.rules li::before { content: "§"; font-family: var(--font-display); font-weight: 600; color: var(--pen); }
+details.work summary { cursor: pointer; list-style: none; display: flex; gap: var(--s2); align-items: center; }
+details.work summary::-webkit-details-marker { display: none; }
+details.work summary::before { content: "+"; font-family: var(--font-mono); font-weight: 600; color: var(--pen); width: 14px; }
+details.work[open] summary::before { content: "−"; }
+
+/* results */
+.score { display: flex; align-items: center; gap: var(--s6); flex-wrap: wrap; padding-block: var(--s5); }
+.score__fig { position: relative; width: 220px; height: 130px; display: grid; place-items: center; }
+.score__fig svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.score__fig strong { font-family: var(--font-display); font-weight: 600; font-size: var(--t-3xl); line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.score__fig span { font-family: var(--font-mono); color: var(--ink-2); }
+.tally { width: 100%; border-collapse: collapse; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.tally th { text-align: left; font-family: var(--font-mono); font-size: var(--t-xs); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 500; color: var(--ink-2); border-bottom: var(--bw) solid var(--ink); padding: var(--s2); }
+.tally td { padding: var(--s2); border-bottom: var(--bw) solid var(--rule); vertical-align: middle; }
+.tally td.mono { white-space: nowrap; }
+.tally svg { width: 18px; height: 18px; vertical-align: middle; }
+.table-wrap { overflow-x: auto; }
+
+.formula { display: grid; gap: var(--s3); font-size: var(--t-sm); }
+.formula h3 { font-size: var(--t-lg); line-height: 1.2; }
+.formula dl { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr); gap: var(--s3) var(--s4); margin: 0; }
+@media (max-width: 820px) { .formula dl { grid-template-columns: max-content minmax(0, 1fr); } }
+.formula dt { color: var(--ink-2); }
+.formula dd { margin: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.formula dd { line-height: 1.7; }
+.formula sub, .formula sup { font-size: 0.72em; line-height: 0; }
+.formula sup sub { font-size: 0.85em; }
+.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; line-height: 1.25; margin-inline: 2px; }
+.frac > span:first-child { border-bottom: var(--bw) solid currentColor; padding-inline: 2px; }
+.drawer { margin-bottom: var(--s5); }
+
+@media (max-width: 820px) {
+  .home { grid-template-columns: minmax(0, 1fr); gap: var(--s6); }
+  .weak--cols { grid-template-columns: minmax(0, 1fr); }
+  .sheet { gap: var(--s4); }
+  .sheet__num { position: static; font-size: var(--t-xl); display: flex; align-items: baseline; gap: var(--s3); }
+  .sheet__num small { margin-top: 0; }
+  .paper { grid-template-columns: 64px minmax(0, 1fr); }
+  .paper__right { grid-column: 1 / -1; justify-content: space-between; }
+  .paper__code { font-size: var(--t-xl); }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+</style></head><body>
+<div id="app" class="app"></div>
+<script>
+/* ---------- Question bank: 5 practice papers x 12 problem types ---------- */
+const SHIFT = ['Left', 'No change', 'Right'];
+const KS = ['k₁', 'k₋₁', 'k₂', 'k₋₂'];
+const TSS = ['TS₁', 'TS₂'];
+const THERM = ['Exothermic', 'Endothermic', 'Thermoneutral'];
+const ORDERS = ['Zero order', 'First order', 'Second order'];
+const FAV = ['Reactant-favored', 'Product-favored'];
+const H_OPTS = ['{H2(g)}', '{H(g)}', '{H2O(l)}'];
+const O_OPTS = ['{O2(g)}', '{O(g)}', '{O3(g)}'];
+const N_OPTS = ['{N2(g)}', '{N(g)}', '{N2(l)}'];
+const S_OPTS = ['{S8(s)}', '{S(s)}', '{S8(g)}'];
+
+const SKILLS = {
+  1: { name: 'Formation reactions', rules: [
+    'A formation reaction makes exactly 1 mol of the compound, so fractions like ½ or ⅛ on the elements are normal.',
+    'Every element is written in its standard state at 25 °C and 1 atm: {H2(g)}, {N2(g)}, {O2(g)}, {F2(g)}, {Cl2(g)}, {Br2(l)}, {I2(s)}, C(s, graphite), {S8(s)}, {P4(s)}, metals as (s), noble gases as single atoms (g).',
+    'Coefficient = atoms of that element in the formula ÷ atoms per molecule of the element (2 for {H2}, 8 for {S8}, 4 for {P4}).'] },
+  2: { name: 'Enthalpy for a given amount', rules: [
+    'ΔH°rxn belongs to the equation as written: it is the heat for the number of moles shown by the coefficients.',
+    'Path: grams → moles of that substance → × (ΔH°rxn ÷ its coefficient).',
+    'The sign carries through. Exothermic stays negative, endothermic stays positive.'] },
+  3: { name: 'ΔH°rxn from formation enthalpies', rules: [
+    'ΔH°rxn = Σ n·ΔH°f(products) − Σ n·ΔH°f(reactants).',
+    'Multiply every ΔH°f by its coefficient before adding.',
+    'Elements in their standard state have ΔH°f = 0.',
+    'The state matters: {H2O(l)} and {H2O(g)} have different ΔH°f values.'] },
+  4: { name: 'Mass of a gas mixture', rules: [
+    'Get total moles from PV = nRT with the total pressure. Use L, atm, K and R = 0.082057 L·atm/(mol·K).',
+    'T(K) = T(°C) + 273.15, and 1 mL = 0.001 L.',
+    'Mole fraction χ = partial pressure ÷ total pressure (Dalton\'s law).',
+    'Mass = n(total) × Σ χᵢ·Mᵢ, which is the same as adding nᵢ·Mᵢ for each gas.'] },
+  5: { name: 'Order and k from a plot', rules: [
+    '[A] vs t is a straight line → zero order. k = −slope, units M/time.',
+    'ln[A] vs t is a straight line → first order. k = −slope, units 1/time.',
+    '1/[A] vs t is a straight line → second order. k = slope, units M⁻¹·time⁻¹.',
+    'Take the time unit (s or min) from the plot\'s axis.'] },
+  6: { name: 'Rate laws and rate changes', rules: [
+    'Rate = k[A]ᵐ[B]ⁿ. The orders m and n are given or measured; they are not the equation\'s coefficients.',
+    'New rate ÷ old rate = (change in [A])ᵐ × (change in [B])ⁿ.',
+    'Halving a concentration is a factor of ½. A zero-order species does not change the rate.',
+    'One compound can change two concentrations: doubling HBr doubles both [H⁺] and [Br⁻].'] },
+  7: { name: 'Reading energy diagrams', rules: [
+    'Overall ΔH: compare products with reactants. Lower products → exothermic. Higher → endothermic.',
+    'Forward barrier = TS minus the valley on its left. Reverse barrier = TS minus the valley on its right.',
+    'With equal frequency factors A, the biggest barrier gives the smallest k and the smallest barrier the largest k.',
+    'The rate-determining TS is the biggest climb from the lowest valley before it. Usually that is simply the highest TS.'] },
+  8: { name: 'Q and Le Châtelier', rules: [
+    'Q = [products]^coefficients ÷ [reactants]^coefficients. Leave out pure solids and liquids.',
+    'Add a species → the equilibrium shifts away from it. Remove it → shifts toward it. Adding a pure solid: no change.',
+    'Raising pressure shifts toward fewer moles of gas. Equal moles of gas on both sides: no change.',
+    'ΔH > 0: heat acts like a reactant, so raising T shifts right. ΔH < 0: raising T shifts left.'] },
+  9: { name: 'Net ionic equations and conjugate pairs', rules: [
+    'Split soluble salts into ions and cancel spectators like {Na^+}, {K^+} and {Cl^-}.',
+    'Weak acids ({H2S}, {H2CO3}, HF, HCN) stay together as molecules.',
+    'A conjugate base is its acid minus one {H^+}: one less H and one more negative charge.'] },
+  10: { name: 'Reactant- or product-favored', rules: [
+    'Find the acid on each side (the species that gives up {H^+}).',
+    'K = Ka(acid on the left) ÷ Ka(acid on the right).',
+    'K > 1 → product-favored. K < 1 → reactant-favored. Equilibrium favors the side with the weaker acid.',
+    'Some listed Ka values are distractors. Use only the two acids that actually trade a proton.'] },
+  11: { name: 'Acid, base and intermolecular-force rankings', rules: [
+    'Stronger acid → larger Ka → smaller pKa. Strong acids (HCl, HBr, HI, {HNO3}, {HClO4}, {H2SO4}) have the lowest pKa.',
+    'For oxyacids of one element, more O atoms → stronger acid ({HClO4} > {HClO2} > HClO).',
+    'Weaker parent acid → stronger conjugate base → smaller pKb. Bases of strong acids ({Cl^-}, {HSO4^-}, {NO3^-}) are the weakest.',
+    'Stronger intermolecular forces → higher ΔHvap, boiling point, surface tension and viscosity, and lower vapor pressure. H-bonding > dipole–dipole > dispersion; dispersion grows with molar mass.'] },
+  12: { name: 'pH of acids and bases', rules: [
+    'Strong acid: [H⁺] = C. Strong base: [OH⁻] = C × (number of OH⁻ per formula).',
+    'Weak base: Kb = 10^(−pKb), then [OH⁻] = √(Kb·C) when x is small compared with C.',
+    'pH = −log[H⁺], pOH = −log[OH⁻], and pH + pOH = 14.00 at 25 °C.',
+    'A base must end with pH > 7. If you got pH < 7, you probably stopped at pOH.'] }
+};
+
+/* helpers */
+const num = (answer, o = {}) => ({ type: 'num', answer, tol: 0.02, ...o });
+const pH = (answer, o = {}) => ({ type: 'num', answer, atol: 0.021, unit: '', dp: 2, ...o });
+const ch = (label, options, answer, o = {}) => ({ type: 'choice', label, options, answer, ...o });
+const shift = (label, answer) => ch(label, SHIFT, answer, { inline: true });
+const ord = (label, items, answer) => ({ type: 'order', label, items, answer });
+
+function energyQ(levels, a) {
+  return {
+    slot: 7, pts: 8,
+    prompt: 'The reaction {2A} + B → {2D} happens in two steps:<div class="eq">(1)  {2A} ⇌ C   (k₁, k₋₁)<br>(2)  B + C ⇌ {2D}   (k₂, k₋₂)</div>Use the energy diagram to answer. Assume the frequency factors A are the same for every elementary step.',
+    figure: { kind: 'energy', levels },
+    parts: [
+      ch('a) Is the overall reaction {2A} + B → {2D}:', THERM, a.therm, { inline: true }),
+      ch('b) Which rate constant is the smallest?', KS, a.small, { inline: true }),
+      ch('Which rate constant is the largest?', KS, a.large, { inline: true }),
+      ch('c) Which transition state controls the overall rate?', TSS, a.ts, { inline: true })
+    ],
+    steps: a.steps
+  };
+}
+
+const EXAMS = [
+/* ================= EXAM 3A ================= */
+{ id: 'A', code: '3A', title: 'Practice exam', note: 'Modeled based on practice Exam 3s', questions: [
+  { slot: 1, pts: 8,
+    prompt: 'Write the balanced formation reaction for {NH4ClO4(s)}. Show the state of every chemical.',
+    parts: [{ type: 'formation', product: '{NH4ClO4(s)}', rows: [
+      { el: 'N', options: N_OPTS, answer: 0, coef: 1 / 2 },
+      { el: 'H', options: H_OPTS, answer: 0, coef: 2 },
+      { el: 'Cl', options: ['{Cl2(g)}', 'Cl(g)', '{Cl2(l)}'], answer: 0, coef: 1 / 2 },
+      { el: 'O', options: O_OPTS, answer: 0, coef: 2 }] }],
+    steps: [
+      'Count atoms in {NH4ClO4}: N = 1, H = 4, Cl = 1, O = 4.',
+      'Standard states: {N2(g)}, {H2(g)}, {Cl2(g)}, {O2(g)}.',
+      'Coefficients: {N2} = ½, {H2} = 4 ÷ 2 = 2, {Cl2} = ½, {O2} = 4 ÷ 2 = 2.',
+      'Answer: ½ {N2(g)} + {2H2(g)} + ½ {Cl2(g)} + {2O2(g)} → {NH4ClO4(s)}.'] },
+  { slot: 2, pts: 8,
+    prompt: 'Use the thermochemical equation to find the standard enthalpy change, in kJ, for the reaction that produces 25.00 g of Fe(s).<div class="eq">{Fe2O3(s)} + 3CO(g) → 2Fe(s) + {3CO2(g)}    ΔH°rxn = −24.8 kJ</div><p class="data">Molar mass: Fe = 55.845 g/mol</p>',
+    parts: [num(-5.55, { label: 'Enthalpy change', signed: true, unit: 'kJ', sf: 3, show: '−5.55 kJ', traps: [
+      { v: -11.1, msg: 'The −24.8 kJ is for 2 mol Fe. Divide by 2 to get the heat per mole of Fe.' },
+      { v: -310, msg: 'You multiplied grams by kJ. Convert 25.00 g of Fe to moles first.' }] })],
+    steps: [
+      'Moles of Fe: 25.00 g ÷ 55.845 g/mol = 0.4477 mol.',
+      'The −24.8 kJ is for 2 mol Fe, which is −12.4 kJ per mol Fe.',
+      'ΔH = 0.4477 mol × (−24.8 kJ ÷ 2 mol) = −5.55 kJ.'] },
+  { slot: 3, pts: 8,
+    prompt: 'Use the data table to calculate ΔH°rxn, in kJ, for<div class="eq">{2H2S(g)} + {3O2(g)} → {2SO2(g)} + {2H2O(l)}</div>',
+    data: [['{H2S(g)}', '−20.6'], ['{O2(g)}', '0'], ['{SO2(g)}', '−296.8'], ['{H2O(l)}', '−285.8']],
+    parts: [num(-1124.0, { label: 'ΔH°rxn', signed: true, unit: 'kJ', tol: 0.005, dp: 1, show: '−1124.0 kJ', traps: [
+      { v: -562.0, msg: 'You left out the coefficients. Every species here has a coefficient of 2 or 3.' },
+      { v: -1206.4, msg: 'You added the reactant term instead of subtracting it. ΔH°rxn = products − reactants.' }] })],
+    steps: [
+      'Products: 2(−296.8) + 2(−285.8) = −593.6 − 571.6 = −1165.2 kJ.',
+      'Reactants: 2(−20.6) + 3(0) = −41.2 kJ.',
+      'ΔH°rxn = −1165.2 − (−41.2) = −1124.0 kJ.'] },
+  { slot: 4, pts: 8,
+    prompt: 'Calculate the mass, in grams, of 2.50 L of a mixture of He(g) and {CO2(g)} at 25 °C and 1.20 atm total pressure. The partial pressure of He(g) is 0.45 atm.<p class="data">Molar masses: He = 4.003, {CO2} = 44.01 g/mol</p>',
+    parts: [num(3.56, { label: 'Mass of the mixture', unit: 'g', tol: 0.015, sf: [2, 3], show: '3.56 g', traps: [
+      { v: 42.4, msg: 'You used 25 for T. The ideal gas law needs kelvin: 298.15 K.' },
+      { v: 2.33, msg: 'You swapped the mole fractions. He is 0.45 ÷ 1.20 = 0.375 of the moles, not {CO2}.' }] })],
+    steps: [
+      'Total moles: n = (1.20 atm)(2.50 L) ÷ (0.082057 × 298.15 K) = 0.1226 mol.',
+      'χ(He) = 0.45 ÷ 1.20 = 0.375 and χ({CO2}) = 0.625. So n(He) = 0.04598 mol and n({CO2}) = 0.07664 mol.',
+      'Mass = 0.04598 × 4.003 + 0.07664 × 44.01 = 0.184 + 3.373 = 3.56 g.'] },
+  { slot: 5, pts: 8,
+    prompt: '{SO2Cl2} decomposes at 593 K:<div class="eq">{SO2Cl2(g)} → {SO2(g)} + {Cl2(g)}</div>The plot shows ln[{SO2Cl2}] against time. Find the reaction order and the rate constant.',
+    figure: { kind: 'plot', x: { label: 'Time, sec', min: 0, max: 5000, ticks: [0, 1000, 2000, 3000, 4000, 5000] },
+      y: { label: 'ln[SO2Cl2]', min: -3.6, max: -2.2, ticks: [-3.6, -3.4, -3.2, -3.0, -2.8, -2.6, -2.4, -2.2], fmt: 'f1' },
+      xs: [0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000], m: -2.20e-4, b: -2.303, eq: 'y = −2.20E−04x − 2.303' },
+    parts: [ch('Reaction order', ORDERS, 1, { inline: true }),
+      num(2.20e-4, { label: 'Rate constant k', tol: 0.01, sf: 3, show: '2.20 × 10⁻⁴' }),
+      ch('Units of k', ['s⁻¹', 'M·s⁻¹', 'M⁻¹·s⁻¹', 'min⁻¹'], 0, { inline: true })],
+    steps: [
+      'The straight line is ln[A] against t, which matches the first-order law ln[A] = −kt + ln[A]₀.',
+      'Slope = −k, so k = 2.20 × 10⁻⁴.',
+      'ln has no units and the x-axis is in s, so k = 2.20 × 10⁻⁴ s⁻¹.'] },
+  { slot: 6, pts: 8,
+    prompt: 'The reaction {2NO(g)} + {2H2(g)} → {N2(g)} + {2H2O(g)} is second order in [NO] and first order in [{H2}]. Write the rate law. Then find the factor by which the initial rate changes if [NO] is tripled and [{H2}] is cut in half.',
+    parts: [{ type: 'exponents', label: 'Rate law: rate = k', species: ['[NO]', '[H2]'], answer: [2, 1] },
+      num(4.5, { label: 'Rate changes by a factor of', tol: 0.01, show: '4.5', traps: [
+        { v: 1.5, msg: 'NO is second order, so tripling it gives 3² = 9, not 3. Then multiply by ½.' },
+        { v: 18, msg: 'You doubled for {H2}. Cutting [{H2}] in half multiplies the rate by ½.' }] })],
+    steps: [
+      'Rate = k[NO]²[{H2}].',
+      'Factor = (3)² × (½)¹ = 9 × 0.5 = 4.5.'] },
+  energyQ({ R: 100, TS1: 165, I: 10, TS2: 140, P: 50 }, { therm: 0, small: 1, large: 0, ts: 1, steps: [
+    '{2D} sits below {2A} + B, so the overall reaction is exothermic.',
+    'Barriers in diagram units: k₁ = 165 − 100 = 65, k₋₁ = 165 − 10 = 155, k₂ = 140 − 10 = 130, k₋₂ = 140 − 50 = 90.',
+    'Biggest barrier → smallest k: k₋₁. Smallest barrier → largest k: k₁.',
+    'B + C is the deepest valley. Climbing out of it to TS₂ takes 130, twice the 65 climb to TS₁, so TS₂ controls the rate even though TS₁ is drawn higher.'] }),
+  { slot: 8, pts: 12,
+    prompt: 'Consider the equilibrium<div class="eq">{N2(g)} + {3H2(g)} ⇌ {2NH3(g)}    ΔHrxn < 0</div>Write Qc, then predict the shift for each change.',
+    parts: [ch('Qc =', ['[{NH3}]^2 / ([{N2}][{H2}]^3)', '[{NH3}] / ([{N2}][{H2}])', '[{N2}][{H2}]^3 / [{NH3}]^2', '2[{NH3}] / ([{N2}] · 3[{H2}])'], 0),
+      shift('a) Raise the pressure', 2), shift('b) Raise [{N2}]', 2), shift('c) Raise [{NH3}]', 0), shift('d) Raise the temperature', 0)],
+    steps: [
+      'Coefficients become powers: Qc = [{NH3}]² ÷ ([{N2}][{H2}]³).',
+      'Left side has 4 mol of gas and the right side has 2. Raising pressure shifts toward fewer moles: right.',
+      'More {N2} (reactant) shifts right. More {NH3} (product) shifts left.',
+      'ΔH < 0 means heat is a product. Raising T shifts left.'] },
+  { slot: 9, pts: 6,
+    prompt: 'Consider the acid–base reaction<div class="eq">{NaH2PO4(aq)} + {Na2CO3(aq)} ⇌ {Na2HPO4(aq)} + {NaHCO3(aq)}</div>',
+    parts: [ch('a) Balanced net ionic equation', [
+        '{H2PO4^-(aq)} + {CO3^2-(aq)} → {HPO4^2-(aq)} + {HCO3^-(aq)}',
+        '{NaH2PO4(aq)} + {Na2CO3(aq)} → {Na2HPO4(aq)} + {NaHCO3(aq)}',
+        '{HPO4^2-(aq)} + {HCO3^-(aq)} → {H2PO4^-(aq)} + {CO3^2-(aq)}',
+        '{3Na^+(aq)} + {H2PO4^-(aq)} + {CO3^2-(aq)} → {3Na^+(aq)} + {HPO4^2-(aq)} + {HCO3^-(aq)}'], 0, { w: 2 }),
+      { type: 'pair', label: 'b) One conjugate acid–base pair', species: ['{H2PO4^-}', '{HPO4^2-}', '{HCO3^-}', '{CO3^2-}', '{Na^+}'], valid: [[0, 1], [2, 3]] }],
+    steps: [
+      'Split all four salts into ions. Every product here is a soluble salt.',
+      'Cancel the spectator {3Na^+}: {H2PO4^-} + {CO3^2-} → {HPO4^2-} + {HCO3^-}.',
+      '{H2PO4^-} gives {H^+} to {CO3^2-}. Pairs: {H2PO4^-}/{HPO4^2-} and {HCO3^-}/{CO3^2-}.'] },
+  { slot: 10, pts: 6,
+    prompt: 'Is the reaction in question 9 reactant-favored or product-favored?<p class="data">Ka({H3PO4}) = 7.5×10⁻³, Ka({H2PO4^-}) = 6.2×10⁻⁸, Ka({H2CO3}) = 4.3×10⁻⁷, Ka({HCO3^-}) = 5.6×10⁻¹¹</p>',
+    parts: [num(1.1e3, { label: 'K for the reaction', tol: 0.04, sf: 2, show: '1.1 × 10³', traps: [
+        { v: 9.0e-4, msg: 'You divided upside down. K = Ka(acid on the left, {H2PO4^-}) ÷ Ka(acid on the right, {HCO3^-}).' }] }),
+      ch('The reaction is', FAV, 1, { inline: true })],
+    steps: [
+      'Acid on the left: {H2PO4^-}, Ka = 6.2 × 10⁻⁸. Acid on the right: {HCO3^-}, Ka = 5.6 × 10⁻¹¹.',
+      'K = 6.2 × 10⁻⁸ ÷ 5.6 × 10⁻¹¹ = 1.1 × 10³.',
+      'K > 1 and the weaker acid ({HCO3^-}) is on the right, so the reaction is product-favored.'] },
+  { slot: 11, pts: 8,
+    prompt: 'Rank each set from lowest to highest. Assume otherwise identical conditions.',
+    parts: [ord('a) Increasing pKa in water', ['HClO', '{HClO4}', '{HClO2}'], [1, 2, 0]),
+      ord('b) Increasing pKb', ['{H2PO4^-}', '{PO4^3-}', '{HPO4^2-}'], [1, 2, 0]),
+      ord('c) Increasing enthalpy of vaporization', ['{CH3CH2OH(l)}', '{CH3OCH3(l)}', '{CH3CH2CH3(l)}'], [2, 1, 0]),
+      ord('d) Increasing surface tension', ['{H2O(l)}', '{CH4(l)}', '{CH3OH(l)}'], [1, 2, 0])],
+    steps: [
+      'a) More O on Cl → stronger acid → lower pKa. {HClO4} < {HClO2} < HClO.',
+      'b) {PO4^3-} is the base of the weakest acid ({HPO4^2-}), so it is the strongest base. {H2PO4^-} is the base of {H3PO4}, the strongest acid of the three. {PO4^3-} < {HPO4^2-} < {H2PO4^-}.',
+      'c) All about 44–46 g/mol. Propane has dispersion only, dimethyl ether adds dipole–dipole, ethanol adds H-bonding. {CH3CH2CH3} < {CH3OCH3} < {CH3CH2OH}.',
+      'd) {CH4} (dispersion) < {CH3OH} (one O–H) < {H2O} (two O–H, the most H-bonding).'] },
+  { slot: 12, pts: 12,
+    prompt: 'Calculate the pH of each solution at 25 °C.',
+    parts: [pH(11.28, { label: 'a) 0.20 M {NH3}, pKb = 4.75', show: '11.28', traps: [{ v: 2.72, msg: '2.72 is the pOH. pH = 14.00 − 2.72.' }] }),
+      pH(1.60, { label: 'b) 0.025 M HCl, pKa = −6.3', show: '1.60' })],
+    steps: [
+      'a) Kb = 10^(−4.75) = 1.78 × 10⁻⁵. [OH⁻] = √(1.78 × 10⁻⁵ × 0.20) = 1.89 × 10⁻³ M.',
+      'pOH = −log(1.89 × 10⁻³) = 2.72, so pH = 14.00 − 2.72 = 11.28.',
+      'b) A negative pKa means HCl is a strong acid that ionizes completely, so [H⁺] = 0.025 M.',
+      'pH = −log(0.025) = 1.60.'] }
+] },
+
+/* ================= EXAM 3B ================= */
+{ id: 'B', code: '3B', title: 'Practice exam', note: 'Modeled based on practice Exam 3s', questions: [
+  { slot: 1, pts: 8,
+    prompt: 'Write the balanced formation reaction for {Ca(H2PO4)2(s)}. Show the state of every chemical. The standard state of phosphorus is white phosphorus, {P4(s)}.',
+    parts: [{ type: 'formation', product: '{Ca(H2PO4)2(s)}', rows: [
+      { el: 'Ca', options: ['Ca(s)', 'Ca(g)', '{Ca^2+(aq)}'], answer: 0, coef: 1 },
+      { el: 'H', options: H_OPTS, answer: 0, coef: 2 },
+      { el: 'P', options: ['{P4(s)}', 'P(s)', '{P4(g)}'], answer: 0, coef: 1 / 2 },
+      { el: 'O', options: O_OPTS, answer: 0, coef: 4 }] }],
+    steps: [
+      'Count atoms in {Ca(H2PO4)2}: Ca = 1, H = 2 × 2 = 4, P = 2, O = 2 × 4 = 8.',
+      'Standard states: Ca(s), {H2(g)}, {P4(s)}, {O2(g)}.',
+      'Coefficients: Ca = 1, {H2} = 4 ÷ 2 = 2, {P4} = 2 ÷ 4 = ½, {O2} = 8 ÷ 2 = 4.',
+      'Answer: Ca(s) + {2H2(g)} + ½ {P4(s)} + {4O2(g)} → {Ca(H2PO4)2(s)}.'] },
+  { slot: 2, pts: 8,
+    prompt: 'Use the thermochemical equation to find the standard enthalpy change, in kJ, for the reaction that produces 25.00 g of {SO2(g)}.<div class="eq">{4FeS2(s)} + {11O2(g)} → {2Fe2O3(s)} + {8SO2(g)}    ΔH°rxn = −3310 kJ</div><p class="data">Molar masses: S = 32.06, O = 15.999 g/mol</p>',
+    parts: [num(-161.5, { label: 'Enthalpy change', signed: true, unit: 'kJ', sf: [3, 4], show: '−161 kJ', traps: [
+      { v: -1292, msg: 'The −3310 kJ is for 8 mol {SO2}. Divide by 8 to get the heat per mole of {SO2}.' },
+      { v: -10344, msg: 'You multiplied grams by kJ per mole. Convert 25.00 g of {SO2} to moles first.' }] })],
+    steps: [
+      'Molar mass of {SO2} = 32.06 + 2(15.999) = 64.06 g/mol. Moles = 25.00 ÷ 64.06 = 0.3903 mol.',
+      'The −3310 kJ is for 8 mol {SO2}, which is −413.8 kJ per mol {SO2}.',
+      'ΔH = 0.3903 mol × (−3310 kJ ÷ 8 mol) = −161 kJ.'] },
+  { slot: 3, pts: 8,
+    prompt: 'Use the data table to calculate ΔH°rxn, in kJ, for the thermite reaction<div class="eq">{Fe2O3(s)} + 2Al(s) → {Al2O3(s)} + 2Fe(s)</div>',
+    data: [['{Fe2O3(s)}', '−824.2'], ['Al(s)', '0'], ['{Al2O3(s)}', '−1675.7'], ['Fe(s)', '0']],
+    parts: [num(-851.5, { label: 'ΔH°rxn', signed: true, unit: 'kJ', tol: 0.005, dp: 1, show: '−851.5 kJ', traps: [
+      { v: -2499.9, msg: 'You added the reactant term instead of subtracting it. ΔH°rxn = products − reactants.' }] })],
+    steps: [
+      'Products: −1675.7 + 2(0) = −1675.7 kJ.',
+      'Reactants: −824.2 + 2(0) = −824.2 kJ.',
+      'ΔH°rxn = −1675.7 − (−824.2) = −851.5 kJ.'] },
+  { slot: 4, pts: 8,
+    prompt: 'Calculate the mass, in grams, of 10.0 L of a mixture of {H2(g)} and {N2(g)} at 25 °C and 0.950 atm total pressure. The partial pressure of {H2(g)} is 0.250 atm.<p class="data">Molar masses: {H2} = 2.016, {N2} = 28.014 g/mol</p>',
+    parts: [num(8.22, { label: 'Mass of the mixture', unit: 'g', tol: 0.015, sf: 3, show: '8.22 g', traps: [
+      { v: 98.05, msg: 'You used 25 for T. The ideal gas law needs kelvin: 298.15 K.' },
+      { v: 3.44, msg: 'You swapped the mole fractions. {H2} is 0.250 ÷ 0.950 = 0.263 of the moles.' }] })],
+    steps: [
+      'Total moles: n = (0.950 atm)(10.0 L) ÷ (0.082057 × 298.15 K) = 0.3883 mol.',
+      'χ({H2}) = 0.250 ÷ 0.950 = 0.263 and χ({N2}) = 0.737. So n({H2}) = 0.1022 mol and n({N2}) = 0.2861 mol.',
+      'Mass = 0.1022 × 2.016 + 0.2861 × 28.014 = 0.206 + 8.015 = 8.22 g.'] },
+  { slot: 5, pts: 8,
+    prompt: 'At low temperature, the rate of<div class="eq">{NO2(g)} + CO(g) → NO(g) + {CO2(g)}</div>depends only on [{NO2}]. The plot shows 1/[{NO2}] against time. Find the reaction order and the rate constant.',
+    figure: { kind: 'plot', x: { label: 'Time, sec', min: 0, max: 100, ticks: [0, 20, 40, 60, 80, 100] },
+      y: { label: '1/[NO2]', min: 0, max: 70, ticks: [0, 10, 20, 30, 40, 50, 60, 70], fmt: 'int' },
+      xs: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], m: 0.540, b: 10.0, eq: 'y = 0.540x + 10.0' },
+    parts: [ch('Reaction order', ORDERS, 2, { inline: true }),
+      num(0.540, { label: 'Rate constant k', tol: 0.01, sf: 3, show: '0.540' }),
+      ch('Units of k', ['M⁻¹·s⁻¹', 's⁻¹', 'M·s⁻¹', 'M⁻¹·min⁻¹'], 0, { inline: true })],
+    steps: [
+      'The straight line is 1/[A] against t, which matches the second-order law.',
+      'For second order, k = slope = 0.540.',
+      'The y-axis is in M⁻¹ and the x-axis in s, so k = 0.540 M⁻¹·s⁻¹.'] },
+  { slot: 6, pts: 8,
+    prompt: 'The reaction {H2O2(aq)} + 2HI(aq) → {I2(aq)} + {2H2O(l)} is first order in [{H2O2}], first order in [{I^-}] and zero order in [{H^+}]. Write the rate law. Then find the factor by which the initial rate changes if [HI] is doubled and [{H2O2}] stays the same.',
+    parts: [{ type: 'exponents', label: 'Rate law: rate = k', species: ['[H2O2]', '[I^-]', '[H^+]'], answer: [1, 1, 0] },
+      num(2, { label: 'Rate changes by a factor of', tol: 0.01, show: '2', traps: [
+        { v: 4, msg: 'HI doubles both [I⁻] and [H⁺], but the reaction is zero order in H⁺, so 2⁰ = 1. Factor = 2 × 1 = 2.' },
+        { v: 8, msg: 'H⁺ is zero order here, not second order. Factor = 2¹ × 2⁰ = 2.' }] })],
+    steps: [
+      'Rate = k[{H2O2}][{I^-}]. The [{H^+}]⁰ term equals 1, so it drops out.',
+      'Doubling HI doubles [{I^-}] (factor 2¹) and [{H^+}] (factor 2⁰ = 1).',
+      'Factor = 1 × 2 × 1 = 2.'] },
+  energyQ({ R: 40, TS1: 110, I: 0, TS2: 135, P: 85 }, { therm: 1, small: 2, large: 3, ts: 1, steps: [
+    '{2D} sits above {2A} + B, so the overall reaction is endothermic.',
+    'Barriers in diagram units: k₁ = 110 − 40 = 70, k₋₁ = 110 − 0 = 110, k₂ = 135 − 0 = 135, k₋₂ = 135 − 85 = 50.',
+    'Biggest barrier → smallest k: k₂. Smallest barrier → largest k: k₋₂.',
+    'TS₂ is the highest point, and the 135 climb to it from the B + C valley is the biggest climb on the path. TS₂ controls the rate.'] }),
+  { slot: 8, pts: 12,
+    prompt: 'Consider the equilibrium<div class="eq">{PCl5(g)} ⇌ {PCl3(g)} + {Cl2(g)}    ΔHrxn > 0</div>Write Qc, then predict the shift for each change.',
+    parts: [ch('Qc =', ['[{PCl3}][{Cl2}] / [{PCl5}]', '[{PCl5}] / ([{PCl3}][{Cl2}])', '[{PCl3}][{Cl2}]', '[{PCl3}] + [{Cl2}] − [{PCl5}]'], 0),
+      shift('a) Raise the pressure', 0), shift('b) Raise [{Cl2}]', 0), shift('c) Lower [{PCl3}]', 2), shift('d) Lower the temperature', 0)],
+    steps: [
+      'Qc = [{PCl3}][{Cl2}] ÷ [{PCl5}].',
+      'Left side has 1 mol of gas and the right side has 2. Raising pressure shifts toward fewer moles: left.',
+      'More {Cl2} (product) shifts left. Removing {PCl3} (product) shifts right to replace it.',
+      'ΔH > 0 means heat is a reactant. Lowering T removes heat, so the equilibrium shifts left.'] },
+  { slot: 9, pts: 6,
+    prompt: 'Consider the acid–base reaction<div class="eq">{NaHSO4(aq)} + NaF(aq) ⇌ {Na2SO4(aq)} + HF(aq)</div>',
+    parts: [ch('a) Balanced net ionic equation', [
+        '{HSO4^-(aq)} + {F^-(aq)} → {SO4^2-(aq)} + HF(aq)',
+        '{NaHSO4(aq)} + NaF(aq) → {Na2SO4(aq)} + HF(aq)',
+        '{H^+(aq)} + {F^-(aq)} → HF(aq)',
+        '{HSO4^-(aq)} + {F^-(aq)} → {SO4^2-(aq)} + {H^+(aq)} + {F^-(aq)}'], 0, { w: 2 }),
+      { type: 'pair', label: 'b) One conjugate acid–base pair', species: ['{HSO4^-}', '{SO4^2-}', 'HF', '{F^-}', '{Na^+}'], valid: [[0, 1], [2, 3]] }],
+    steps: [
+      'Split the soluble salts. HF is a weak acid and stays as a molecule. {HSO4^-} is only partly ionized, so it stays as {HSO4^-}.',
+      'Cancel the spectator {2Na^+}: {HSO4^-} + {F^-} → {SO4^2-} + HF.',
+      '{HSO4^-} gives {H^+} to {F^-}. Pairs: {HSO4^-}/{SO4^2-} and HF/{F^-}.'] },
+  { slot: 10, pts: 6,
+    prompt: 'Is the reaction in question 9 reactant-favored or product-favored?<p class="data">Ka({H2SO4}) ≈ 10³ (strong), Ka({HSO4^-}) = 1.2×10⁻², Ka(HF) = 6.8×10⁻⁴, Ka({HSO3^-}) = 6.5×10⁻⁸</p>',
+    parts: [num(18, { label: 'K for the reaction', tol: 0.04, sf: 2, show: '18', traps: [
+        { v: 0.057, msg: 'You divided upside down. K = Ka(acid on the left, {HSO4^-}) ÷ Ka(acid on the right, HF).' }] }),
+      ch('The reaction is', FAV, 1, { inline: true })],
+    steps: [
+      'Acid on the left: {HSO4^-}, Ka = 1.2 × 10⁻². Acid on the right: HF, Ka = 6.8 × 10⁻⁴.',
+      'K = 1.2 × 10⁻² ÷ 6.8 × 10⁻⁴ = 18.',
+      'K > 1 and the weaker acid (HF) is on the right, so the reaction is product-favored.'] },
+  { slot: 11, pts: 8,
+    prompt: 'Rank each set from lowest to highest. Assume otherwise identical conditions.',
+    parts: [ord('a) Increasing pKa in water', ['{H2O}', 'HI', 'HF'], [1, 2, 0]),
+      ord('b) Increasing pKb', ['{I^-}', '{OH^-}', '{F^-}'], [1, 2, 0]),
+      ord('c) Increasing enthalpy of vaporization', ['{Br2(l)}', '{F2(l)}', '{Cl2(l)}'], [1, 2, 0]),
+      ord('d) Increasing surface tension', ['{HOCH2CH2OH(l)}', '{C6H14(l)}', '{CH3CH2OH(l)}'], [1, 2, 0])],
+    steps: [
+      'a) HI is a strong acid. HF is weak (pKa ≈ 3.2). {H2O} is the weakest (pKa ≈ 14). HI < HF < {H2O}.',
+      'b) {OH^-} is a strong base (lowest pKb). {F^-} is the base of weak HF (pKb ≈ 10.8). {I^-} is the base of strong HI, so it barely acts as a base. {OH^-} < {F^-} < {I^-}.',
+      'c) Nonpolar halogens: only dispersion, which grows with size. {F2} < {Cl2} < {Br2}.',
+      'd) Hexane: dispersion only. Ethanol: one O–H. Ethylene glycol: two O–H, the most H-bonding. {C6H14} < {CH3CH2OH} < {HOCH2CH2OH}.'] },
+  { slot: 12, pts: 12,
+    prompt: 'Calculate the pH of each solution at 25 °C.',
+    parts: [pH(9.12, { label: 'a) 0.40 M aniline, {C6H5NH2}, pKb = 9.37', show: '9.12', traps: [{ v: 4.88, msg: '4.88 is the pOH. pH = 14.00 − 4.88.' }] }),
+      pH(0.82, { label: 'b) 0.15 M {HClO4}, pKa = −10', show: '0.82' })],
+    steps: [
+      'a) Kb = 10^(−9.37) = 4.27 × 10⁻¹⁰. [OH⁻] = √(4.27 × 10⁻¹⁰ × 0.40) = 1.31 × 10⁻⁵ M.',
+      'pOH = −log(1.31 × 10⁻⁵) = 4.88, so pH = 14.00 − 4.88 = 9.12.',
+      'b) A negative pKa means {HClO4} is a strong acid that ionizes completely, so [H⁺] = 0.15 M.',
+      'pH = −log(0.15) = 0.82.'] }
+] },
+
+/* ================= EXAM 3C ================= */
+{ id: 'C', code: '3C', title: 'Practice exam', note: 'Modeled based on practice Exam 3s', questions: [
+  { slot: 1, pts: 8,
+    prompt: 'Write the balanced formation reaction for {(NH4)2SO4(s)}. Show the state of every chemical. The standard state of sulfur is the allotrope {S8(s)}.',
+    parts: [{ type: 'formation', product: '{(NH4)2SO4(s)}', rows: [
+      { el: 'N', options: N_OPTS, answer: 0, coef: 1 },
+      { el: 'H', options: H_OPTS, answer: 0, coef: 4 },
+      { el: 'S', options: S_OPTS, answer: 0, coef: 1 / 8 },
+      { el: 'O', options: O_OPTS, answer: 0, coef: 2 }] }],
+    steps: [
+      'Count atoms in {(NH4)2SO4}: N = 2, H = 2 × 4 = 8, S = 1, O = 4.',
+      'Standard states: {N2(g)}, {H2(g)}, {S8(s)}, {O2(g)}.',
+      'Coefficients: {N2} = 2 ÷ 2 = 1, {H2} = 8 ÷ 2 = 4, {S8} = ⅛, {O2} = 4 ÷ 2 = 2.',
+      'Answer: {N2(g)} + {4H2(g)} + ⅛ {S8(s)} + {2O2(g)} → {(NH4)2SO4(s)}.'] },
+  { slot: 2, pts: 8,
+    prompt: 'Use the thermochemical equation to find the standard enthalpy change, in kJ, for the reaction that produces 25.00 g of SiC(s).<div class="eq">{SiO2(s)} + {3C(s)} → SiC(s) + 2CO(g)    ΔH°rxn = +624.7 kJ</div><p class="data">Molar masses: Si = 28.085, C = 12.011 g/mol</p>',
+    parts: [num(389.5, { label: 'Enthalpy change', signed: true, unit: 'kJ', tol: 0.015, sf: 4, show: '+389.5 kJ', traps: [
+      { v: 15618, msg: 'You multiplied grams by kJ. Convert 25.00 g of SiC to moles first.' },
+      { v: 194.8, msg: 'Only 1 mol SiC forms per 624.7 kJ, so there is nothing to divide by here.' }] })],
+    steps: [
+      'Molar mass of SiC = 28.085 + 12.011 = 40.096 g/mol. Moles = 25.00 ÷ 40.096 = 0.6235 mol.',
+      'The +624.7 kJ is for 1 mol SiC.',
+      'ΔH = 0.6235 mol × (+624.7 kJ ÷ 1 mol) = +389.5 kJ.'] },
+  { slot: 3, pts: 8,
+    prompt: 'Use the data table to calculate ΔH°rxn, in kJ, for the combustion of propane<div class="eq">{C3H8(g)} + {5O2(g)} → {3CO2(g)} + {4H2O(l)}</div>',
+    data: [['{C3H8(g)}', '−103.8'], ['{O2(g)}', '0'], ['{CO2(g)}', '−393.5'], ['{H2O(l)}', '−285.8']],
+    parts: [num(-2219.9, { label: 'ΔH°rxn', signed: true, unit: 'kJ', tol: 0.005, dp: 1, show: '−2219.9 kJ', traps: [
+      { v: -575.5, msg: 'You left out the coefficients. Multiply {CO2} by 3 and {H2O} by 4 first.' },
+      { v: -2427.5, msg: 'You added the reactant term instead of subtracting it. ΔH°rxn = products − reactants.' }] })],
+    steps: [
+      'Products: 3(−393.5) + 4(−285.8) = −1180.5 − 1143.2 = −2323.7 kJ.',
+      'Reactants: −103.8 + 5(0) = −103.8 kJ.',
+      'ΔH°rxn = −2323.7 − (−103.8) = −2219.9 kJ.'] },
+  { slot: 4, pts: 8,
+    prompt: 'Calculate the mass, in grams, of a 500. mL sample of Ne(g) and Xe(g) at 25 °C and 2.00 atm total pressure. The partial pressure of Ne(g) is 1.40 atm.<p class="data">Molar masses: Ne = 20.18, Xe = 131.29 g/mol</p>',
+    parts: [num(2.19, { label: 'Mass of the sample', unit: 'g', tol: 0.015, sf: 3, show: '2.19 g', traps: [
+      { v: 2187, msg: 'You used 500 L. Convert 500. mL to 0.500 L.' },
+      { v: 26.1, msg: 'You used 25 for T. The ideal gas law needs kelvin: 298.15 K.' },
+      { v: 4.00, msg: 'You swapped the mole fractions. Ne is 1.40 ÷ 2.00 = 0.700 of the moles.' }] })],
+    steps: [
+      'Total moles: n = (2.00 atm)(0.500 L) ÷ (0.082057 × 298.15 K) = 0.04087 mol.',
+      'χ(Ne) = 1.40 ÷ 2.00 = 0.700 and χ(Xe) = 0.300. So n(Ne) = 0.02861 mol and n(Xe) = 0.01226 mol.',
+      'Mass = 0.02861 × 20.18 + 0.01226 × 131.29 = 0.577 + 1.610 = 2.19 g.'] },
+  { slot: 5, pts: 8,
+    prompt: '{N2O} decomposes on a hot gold surface:<div class="eq">{N2O(g)} → {N2(g)} + ½ {O2(g)}</div>The plot shows [{N2O}] against time. Find the reaction order and the rate constant.',
+    figure: { kind: 'plot', x: { label: 'Time, sec', min: 0, max: 1000, ticks: [0, 200, 400, 600, 800, 1000] },
+      y: { label: '[N2O], M', min: 0, max: 0.025, ticks: [0, 0.005, 0.010, 0.015, 0.020, 0.025], fmt: 'f3' },
+      xs: [0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], m: -1.50e-5, b: 0.0200, eq: 'y = −1.50E−05x + 0.0200' },
+    parts: [ch('Reaction order', ORDERS, 0, { inline: true }),
+      num(1.50e-5, { label: 'Rate constant k', tol: 0.01, sf: 3, show: '1.50 × 10⁻⁵' }),
+      ch('Units of k', ['M·s⁻¹', 's⁻¹', 'M⁻¹·s⁻¹', 'M·min⁻¹'], 0, { inline: true })],
+    steps: [
+      'The straight line is [A] against t, which matches the zero-order law [A] = [A]₀ − kt. The surface is saturated, so the rate does not depend on [{N2O}].',
+      'Slope = −k, so k = 1.50 × 10⁻⁵.',
+      'The y-axis is in M and the x-axis in s, so k = 1.50 × 10⁻⁵ M/s.'] },
+  { slot: 6, pts: 8,
+    prompt: 'The reaction {2NO2(g)} + {F2(g)} → {2NO2F(g)} is first order in [{NO2}] and first order in [{F2}]. Write the rate law. Then find the factor by which the initial rate changes if [{NO2}] is cut in half and [{F2}] is tripled.',
+    parts: [{ type: 'exponents', label: 'Rate law: rate = k', species: ['[NO2]', '[F2]'], answer: [1, 1] },
+      num(1.5, { label: 'Rate changes by a factor of', tol: 0.01, show: '1.5', traps: [
+        { v: 6, msg: 'Cutting [NO₂] in half multiplies the rate by ½, not 2. Factor = ½ × 3 = 1.5.' },
+        { v: 0.75, msg: 'You squared the NO₂ change. The reaction is first order in NO₂, so use (½)¹.' }] })],
+    steps: [
+      'Rate = k[{NO2}][{F2}]. The coefficient 2 on {NO2} does not set its order; the stated order is 1.',
+      'Factor = (½)¹ × (3)¹ = 1.5.'] },
+  energyQ({ R: 120, TS1: 200, I: 40, TS2: 100, P: 70 }, { therm: 0, small: 1, large: 3, ts: 0, steps: [
+    '{2D} sits below {2A} + B, so the overall reaction is exothermic.',
+    'Barriers in diagram units: k₁ = 200 − 120 = 80, k₋₁ = 200 − 40 = 160, k₂ = 100 − 40 = 60, k₋₂ = 100 − 70 = 30.',
+    'Biggest barrier → smallest k: k₋₁. Smallest barrier → largest k: k₋₂.',
+    'TS₁ is the highest point, and the 80 climb to it from {2A} + B is bigger than the 60 climb from B + C to TS₂. TS₁ controls the rate.'] }),
+  { slot: 8, pts: 12,
+    prompt: 'Consider the equilibrium<div class="eq">{NH4HS(s)} ⇌ {NH3(g)} + {H2S(g)}    ΔHrxn > 0</div>Write Qc, then predict the shift for each change.',
+    parts: [ch('Qc =', ['[{NH3}][{H2S}]', '[{NH3}][{H2S}] / [{NH4HS}]', '[{NH4HS}] / ([{NH3}][{H2S}])', '[{NH3}] + [{H2S}]'], 0),
+      shift('a) Add {NH4HS(s)}', 1), shift('b) Raise [{NH3}]', 0), shift('c) Lower [{H2S}]', 2), shift('d) Lower the temperature', 0)],
+    steps: [
+      'Leave out the solid: Qc = [{NH3}][{H2S}].',
+      'Extra solid {NH4HS} does not appear in Q, so there is no change.',
+      'More {NH3} (product) shifts left. Removing {H2S} (product) shifts right to replace it.',
+      'ΔH > 0, so lowering T shifts left.'] },
+  { slot: 9, pts: 6,
+    prompt: 'Consider the acid–base reaction<div class="eq">{NaHCO3(aq)} + NaCN(aq) ⇌ {Na2CO3(aq)} + HCN(aq)</div>',
+    parts: [ch('a) Balanced net ionic equation', [
+        '{HCO3^-(aq)} + {CN^-(aq)} → {CO3^2-(aq)} + HCN(aq)',
+        '{NaHCO3(aq)} + NaCN(aq) → {Na2CO3(aq)} + HCN(aq)',
+        '{HCO3^-(aq)} + HCN(aq) → {H2CO3(aq)} + {CN^-(aq)}',
+        '{H^+(aq)} + {CN^-(aq)} → HCN(aq)'], 0, { w: 2 }),
+      { type: 'pair', label: 'b) One conjugate acid–base pair', species: ['{HCO3^-}', '{CO3^2-}', 'HCN', '{CN^-}', '{Na^+}'], valid: [[0, 1], [2, 3]] }],
+    steps: [
+      'Split the soluble salts. HCN is a weak acid and stays as a molecule.',
+      'Cancel the spectator {2Na^+}: {HCO3^-} + {CN^-} → {CO3^2-} + HCN.',
+      '{HCO3^-} gives {H^+} to {CN^-}. Pairs: {HCO3^-}/{CO3^2-} and HCN/{CN^-}.'] },
+  { slot: 10, pts: 6,
+    prompt: 'Is the reaction in question 9 reactant-favored or product-favored?<p class="data">Ka({H2CO3}) = 4.3×10⁻⁷, Ka({HCO3^-}) = 5.6×10⁻¹¹, Ka(HCN) = 4.9×10⁻¹⁰, Ka({NH4^+}) = 5.6×10⁻¹⁰</p>',
+    parts: [num(0.11, { label: 'K for the reaction', tol: 0.05, sf: 2, show: '0.11', traps: [
+        { v: 8.75, msg: 'You divided upside down. K = Ka(acid on the left, {HCO3^-}) ÷ Ka(acid on the right, HCN).' }] }),
+      ch('The reaction is', FAV, 0, { inline: true })],
+    steps: [
+      'Acid on the left: {HCO3^-}, Ka = 5.6 × 10⁻¹¹. Acid on the right: HCN, Ka = 4.9 × 10⁻¹⁰.',
+      'K = 5.6 × 10⁻¹¹ ÷ 4.9 × 10⁻¹⁰ = 0.11.',
+      'K < 1 and the stronger acid (HCN) is on the right, so the reaction is reactant-favored.'] },
+  { slot: 11, pts: 8,
+    prompt: 'Rank each set from lowest to highest. Assume otherwise identical conditions.',
+    parts: [ord('a) Increasing pKa in water', ['{H2S}', '{H2SO4}', '{H2SO3}'], [1, 2, 0]),
+      ord('b) Increasing pKb', ['{NO3^-}', '{CN^-}', '{NO2^-}'], [1, 2, 0]),
+      ord('c) Increasing enthalpy of vaporization', ['{GeH4(l)}', '{CH4(l)}', '{SiH4(l)}'], [1, 2, 0]),
+      ord('d) Increasing surface tension', ['{CH3CH2OH(l)}', '{CH3CH2CH3(l)}', '{CH3OCH3(l)}'], [1, 2, 0])],
+    steps: [
+      'a) {H2SO4} is a strong acid. {H2SO3} is moderately strong (Ka = 1.6 × 10⁻²). {H2S} is weak (Ka = 8.9 × 10⁻⁸). {H2SO4} < {H2SO3} < {H2S}.',
+      'b) {CN^-} is the base of very weak HCN, so it is the strongest base. {NO2^-} comes from weak {HNO2}. {NO3^-} comes from strong {HNO3}. {CN^-} < {NO2^-} < {NO3^-}.',
+      'c) Nonpolar hydrides: only dispersion, which grows with molar mass. {CH4} < {SiH4} < {GeH4}.',
+      'd) Propane: dispersion only. Dimethyl ether: dipole–dipole. Ethanol: H-bonding. {CH3CH2CH3} < {CH3OCH3} < {CH3CH2OH}.'] },
+  { slot: 12, pts: 12,
+    prompt: 'Calculate the pH of each solution at 25 °C.',
+    parts: [pH(9.52, { label: 'a) 0.10 M hydroxylamine, {NH2OH}, pKb = 7.96', show: '9.52', traps: [{ v: 4.48, msg: '4.48 is the pOH. pH = 14.00 − 4.48.' }] }),
+      pH(12.60, { label: 'b) 0.020 M {Ca(OH)2}, fully dissociated', show: '12.60', traps: [{ v: 12.30, msg: 'Each {Ca(OH)2} gives 2 OH⁻, so [OH⁻] = 2 × 0.020 = 0.040 M.' }] })],
+    steps: [
+      'a) Kb = 10^(−7.96) = 1.10 × 10⁻⁸. [OH⁻] = √(1.10 × 10⁻⁸ × 0.10) = 3.31 × 10⁻⁵ M.',
+      'pOH = −log(3.31 × 10⁻⁵) = 4.48, so pH = 14.00 − 4.48 = 9.52.',
+      'b) [OH⁻] = 2 × 0.020 = 0.040 M, so pOH = −log(0.040) = 1.40.',
+      'pH = 14.00 − 1.40 = 12.60.'] }
+] },
+
+/* ================= EXAM 3D ================= */
+{ id: 'D', code: '3D', title: 'Practice exam', note: 'Modeled based on practice Exam 3s', questions: [
+  { slot: 1, pts: 8,
+    prompt: 'Write the balanced formation reaction for {Na2S2O3(s)}. Show the state of every chemical. The standard state of sulfur is the allotrope {S8(s)}.',
+    parts: [{ type: 'formation', product: '{Na2S2O3(s)}', rows: [
+      { el: 'Na', options: ['Na(s)', 'Na(g)', '{Na^+(aq)}'], answer: 0, coef: 2 },
+      { el: 'S', options: S_OPTS, answer: 0, coef: 1 / 4 },
+      { el: 'O', options: O_OPTS, answer: 0, coef: 3 / 2 }] }],
+    steps: [
+      'Count atoms in {Na2S2O3}: Na = 2, S = 2, O = 3.',
+      'Standard states: Na(s), {S8(s)}, {O2(g)}.',
+      'Coefficients: Na = 2, {S8} = 2 ÷ 8 = ¼, {O2} = 3 ÷ 2 = 3/2.',
+      'Answer: 2Na(s) + ¼ {S8(s)} + 3/2 {O2(g)} → {Na2S2O3(s)}.'] },
+  { slot: 2, pts: 8,
+    prompt: 'Use the thermochemical equation to find the standard enthalpy change, in kJ, for the reaction that produces 25.00 g of {NH3(g)}.<div class="eq">{N2(g)} + {3H2(g)} → {2NH3(g)}    ΔH°rxn = −92.2 kJ</div><p class="data">Molar masses: N = 14.007, H = 1.008 g/mol</p>',
+    parts: [num(-67.7, { label: 'Enthalpy change', signed: true, unit: 'kJ', sf: 3, show: '−67.7 kJ', traps: [
+      { v: -135.3, msg: 'The −92.2 kJ is for 2 mol {NH3}. Divide by 2 to get the heat per mole of {NH3}.' },
+      { v: -2305, msg: 'You multiplied grams by kJ. Convert 25.00 g of {NH3} to moles first.' }] })],
+    steps: [
+      'Molar mass of {NH3} = 14.007 + 3(1.008) = 17.031 g/mol. Moles = 25.00 ÷ 17.031 = 1.468 mol.',
+      'The −92.2 kJ is for 2 mol {NH3}, which is −46.1 kJ per mol {NH3}.',
+      'ΔH = 1.468 mol × (−92.2 kJ ÷ 2 mol) = −67.7 kJ.'] },
+  { slot: 3, pts: 8,
+    prompt: 'Use the data table to calculate ΔH°rxn, in kJ, for<div class="eq">{4NH3(g)} + {5O2(g)} → {4NO(g)} + {6H2O(g)}</div>',
+    data: [['{NH3(g)}', '−45.9'], ['{O2(g)}', '0'], ['{NO(g)}', '91.3'], ['{H2O(g)}', '−241.8'], ['{H2O(l)}', '−285.8']],
+    parts: [num(-902.0, { label: 'ΔH°rxn', signed: true, unit: 'kJ', tol: 0.005, dp: 1, show: '−902.0 kJ', traps: [
+      { v: -104.6, msg: 'You left out the coefficients. Multiply each ΔH°f by its coefficient (4, 5, 4, 6) first.' },
+      { v: -1166.0, msg: 'You used ΔH°f of {H2O(l)}. The water in this equation is a gas, so use {H2O(g)}.' },
+      { v: -1269.2, msg: 'You added the reactant term instead of subtracting it. ΔH°rxn = products − reactants.' }] })],
+    steps: [
+      'Products: 4(91.3) + 6(−241.8) = 365.2 − 1450.8 = −1085.6 kJ. Water is {H2O(g)} here, so the {H2O(l)} value is a distractor.',
+      'Reactants: 4(−45.9) + 5(0) = −183.6 kJ.',
+      'ΔH°rxn = −1085.6 − (−183.6) = −902.0 kJ.'] },
+  { slot: 4, pts: 8,
+    prompt: 'Calculate the mass, in grams, of a 750. mL sample of {CH4(g)} and {C3H8(g)} at 35 °C and 1.50 atm total pressure. The partial pressure of {CH4(g)} is 1.20 atm.<p class="data">Molar masses: {CH4} = 16.04, {C3H8} = 44.10 g/mol</p>',
+    parts: [num(0.963, { label: 'Mass of the sample', unit: 'g', tol: 0.015, sf: 3, show: '0.963 g', traps: [
+      { v: 963, msg: 'You used 750 L. Convert 750. mL to 0.750 L.' },
+      { v: 8.48, msg: 'You used 35 for T. The ideal gas law needs kelvin: 35 + 273.15 = 308.15 K.' },
+      { v: 1.71, msg: 'You swapped the mole fractions. {CH4} is 1.20 ÷ 1.50 = 0.800 of the moles.' }] })],
+    steps: [
+      'Total moles: n = (1.50 atm)(0.750 L) ÷ (0.082057 × 308.15 K) = 0.04449 mol.',
+      'χ({CH4}) = 1.20 ÷ 1.50 = 0.800 and χ({C3H8}) = 0.200. So n({CH4}) = 0.03559 mol and n({C3H8}) = 0.008898 mol.',
+      'Mass = 0.03559 × 16.04 + 0.008898 × 44.10 = 0.571 + 0.392 = 0.963 g.'] },
+  { slot: 5, pts: 8,
+    prompt: 'Cyclopropane, {C3H6}, rearranges to propene at 500 °C:<div class="eq">cyclopropane(g) → propene(g)</div>The plot shows ln[cyclopropane] against time. Find the reaction order and the rate constant.',
+    figure: { kind: 'plot', x: { label: 'Time, min', min: 0, max: 60, ticks: [0, 10, 20, 30, 40, 50, 60] },
+      y: { label: 'ln[C3H6]', min: -3.4, max: -1.0, ticks: [-3.4, -3.0, -2.6, -2.2, -1.8, -1.4, -1.0], fmt: 'f1' },
+      xs: [0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60], m: -0.0350, b: -1.200, eq: 'y = −0.0350x − 1.200' },
+    parts: [ch('Reaction order', ORDERS, 1, { inline: true }),
+      num(0.0350, { label: 'Rate constant k', tol: 0.01, sf: 3, show: '0.0350' }),
+      ch('Units of k', ['min⁻¹', 's⁻¹', 'M·min⁻¹', 'M⁻¹·min⁻¹'], 0, { inline: true })],
+    steps: [
+      'The straight line is ln[A] against t, which matches the first-order law ln[A] = −kt + ln[A]₀.',
+      'Slope = −k, so k = 0.0350.',
+      'ln has no units and the x-axis is in min, so k = 0.0350 min⁻¹.'] },
+  { slot: 6, pts: 8,
+    prompt: 'The reaction {2NO(g)} + {O2(g)} → {2NO2(g)} is second order in [NO] and first order in [{O2}]. Write the rate law. Then find the factor by which the initial rate changes if [NO] is cut in half and [{O2}] is quadrupled.',
+    parts: [{ type: 'exponents', label: 'Rate law: rate = k', species: ['[NO]', '[O2]'], answer: [2, 1] },
+      num(1, { label: 'Rate changes by a factor of', tol: 0.01, show: '1 (no change)', traps: [
+        { v: 2, msg: 'NO is second order, so halving it multiplies the rate by (½)² = ¼, not ½. Factor = ¼ × 4 = 1.' },
+        { v: 0.25, msg: 'You squared the NO change but forgot that [O₂] was quadrupled. Multiply by 4.' }] })],
+    steps: [
+      'Rate = k[NO]²[{O2}].',
+      'Factor = (½)² × (4)¹ = ¼ × 4 = 1. The two changes cancel, so the rate stays the same.'] },
+  energyQ({ R: 20, TS1: 130, I: 60, TS2: 110, P: 80 }, { therm: 1, small: 0, large: 3, ts: 0, steps: [
+    '{2D} sits above {2A} + B, so the overall reaction is endothermic.',
+    'Barriers in diagram units: k₁ = 130 − 20 = 110, k₋₁ = 130 − 60 = 70, k₂ = 110 − 60 = 50, k₋₂ = 110 − 80 = 30.',
+    'Biggest barrier → smallest k: k₁. Smallest barrier → largest k: k₋₂.',
+    'TS₁ is the highest point, and the 110 climb to it from the {2A} + B valley is the biggest climb on the path. TS₁ controls the rate.'] }),
+  { slot: 8, pts: 12,
+    prompt: 'Consider the equilibrium<div class="eq">{2SO2(g)} + {O2(g)} ⇌ {2SO3(g)}    ΔHrxn < 0</div>Write Qc, then predict the shift for each change.',
+    parts: [ch('Qc =', ['[{SO3}]^2 / ([{SO2}]^2[{O2}])', '[{SO2}]^2[{O2}] / [{SO3}]^2', '[{SO3}] / ([{SO2}][{O2}])', '2[{SO3}] / (2[{SO2}][{O2}])'], 0),
+      shift('a) Lower the pressure', 0), shift('b) Raise [{O2}]', 2), shift('c) Lower [{SO3}]', 2), shift('d) Raise the temperature', 0)],
+    steps: [
+      'Coefficients become powers: Qc = [{SO3}]² ÷ ([{SO2}]²[{O2}]).',
+      'Left side has 3 mol of gas and the right side has 2. Lowering pressure shifts toward more moles: left.',
+      'More {O2} (reactant) shifts right. Removing {SO3} (product) shifts right to replace it.',
+      'ΔH < 0 means heat is a product. Raising T shifts left.'] },
+  { slot: 9, pts: 6,
+    prompt: 'Consider the acid–base reaction<div class="eq">{NaH2PO4(aq)} + NaCN(aq) ⇌ {Na2HPO4(aq)} + HCN(aq)</div>',
+    parts: [ch('a) Balanced net ionic equation', [
+        '{H2PO4^-(aq)} + {CN^-(aq)} → {HPO4^2-(aq)} + HCN(aq)',
+        '{NaH2PO4(aq)} + NaCN(aq) → {Na2HPO4(aq)} + HCN(aq)',
+        '{HPO4^2-(aq)} + HCN(aq) → {H2PO4^-(aq)} + {CN^-(aq)}',
+        '{2Na^+(aq)} + {H2PO4^-(aq)} + {CN^-(aq)} → {2Na^+(aq)} + {HPO4^2-(aq)} + HCN(aq)'], 0, { w: 2 }),
+      { type: 'pair', label: 'b) One conjugate acid–base pair', species: ['{HPO4^2-}', '{H2PO4^-}', '{CN^-}', 'HCN', '{Na^+}'], valid: [[1, 0], [3, 2]] }],
+    steps: [
+      'Split the soluble salts. HCN is a weak acid, so it stays as a molecule.',
+      'Cancel the spectator {2Na^+}: {H2PO4^-} + {CN^-} → {HPO4^2-} + HCN.',
+      '{H2PO4^-} gives {H^+} to {CN^-}. Pairs: {H2PO4^-}/{HPO4^2-} and HCN/{CN^-}.'] },
+  { slot: 10, pts: 6,
+    prompt: 'Is the reaction in question 9 reactant-favored or product-favored?<p class="data">Ka({H3PO4}) = 7.5×10⁻³, Ka({H2PO4^-}) = 6.2×10⁻⁸, Ka({HPO4^2-}) = 4.8×10⁻¹³, Ka(HCN) = 4.9×10⁻¹⁰</p>',
+    parts: [num(127, { label: 'K for the reaction', tol: 0.04, sf: 2, show: '1.3 × 10²', traps: [
+        { v: 7.9e-3, msg: 'You divided upside down. K = Ka(acid on the left, {H2PO4^-}) ÷ Ka(acid on the right, HCN).' }] }),
+      ch('The reaction is', FAV, 1, { inline: true })],
+    steps: [
+      'Acid on the left: {H2PO4^-}, Ka = 6.2 × 10⁻⁸. Acid on the right: HCN, Ka = 4.9 × 10⁻¹⁰.',
+      'K = 6.2 × 10⁻⁸ ÷ 4.9 × 10⁻¹⁰ = 1.3 × 10².',
+      'K > 1 and the weaker acid (HCN) is on the right, so the reaction is product-favored. Ka({H3PO4}) and Ka({HPO4^2-}) are distractors.'] },
+  { slot: 11, pts: 8,
+    prompt: 'Rank each set from lowest to highest. Assume otherwise identical conditions.',
+    parts: [ord('a) Increasing pKa in water', ['{CH3COOH}', 'HCl', '{H2O}'], [1, 0, 2]),
+      ord('b) Increasing pKb', ['{HCO3^-}', '{ClO4^-}', '{CO3^2-}'], [2, 0, 1]),
+      ord('c) Increasing enthalpy of vaporization', ['{H2O(l)}', '{H2S(l)}', '{H2Se(l)}'], [1, 2, 0]),
+      ord('d) Increasing surface tension', ['{C5H12(l)}', '{C3H5(OH)3(l)}', '{CH3CH2CH2CH2OH(l)}'], [0, 2, 1])],
+    steps: [
+      'a) HCl is a strong acid (lowest pKa). Acetic acid is weak (pKa ≈ 4.7). {H2O} is the weakest (pKa ≈ 14). HCl < {CH3COOH} < {H2O}.',
+      'b) {CO3^2-} is the base of very weak {HCO3^-} (pKb ≈ 3.7). {HCO3^-} is the base of {H2CO3} (pKb ≈ 7.6). {ClO4^-} is the base of strong {HClO4}, so it barely acts as a base. {CO3^2-} < {HCO3^-} < {ClO4^-}.',
+      'c) {H2S} and {H2Se} have no H-bonding, so dispersion decides and it grows with size: {H2S} < {H2Se}. {H2O} H-bonds and is far above both. {H2S} < {H2Se} < {H2O}.',
+      'd) Pentane: dispersion only. Butanol: one O–H. Glycerol: three O–H, the most H-bonding. {C5H12} < {CH3CH2CH2CH2OH} < {C3H5(OH)3}.'] },
+  { slot: 12, pts: 12,
+    prompt: 'Calculate the pH of each solution at 25 °C.',
+    parts: [pH(11.60, { label: 'a) 0.25 M trimethylamine, {(CH3)3N}, pKb = 4.19', show: '11.60', traps: [{ v: 2.40, msg: '2.40 is the pOH. pH = 14.00 − 2.40.' }] }),
+      pH(2.30, { label: 'b) 0.0050 M HBr, pKa = −9', show: '2.30' })],
+    steps: [
+      'a) Kb = 10^(−4.19) = 6.46 × 10⁻⁵. [OH⁻] = √(6.46 × 10⁻⁵ × 0.25) = 4.02 × 10⁻³ M, under 5% of 0.25 M, so the shortcut holds.',
+      'pOH = −log(4.02 × 10⁻³) = 2.40, so pH = 14.00 − 2.40 = 11.60.',
+      'b) A negative pKa means HBr is a strong acid that ionizes completely, so [H⁺] = 0.0050 M.',
+      'pH = −log(0.0050) = 2.30.'] }
+] },
+
+/* ================= EXAM 3E ================= */
+{ id: 'E', code: '3E', title: 'Practice exam', note: 'Modeled based on practice Exam 3s', questions: [
+  { slot: 1, pts: 8,
+    prompt: 'Write the balanced formation reaction for {XeO2F2(s)}. Show the state of every chemical.',
+    parts: [{ type: 'formation', product: '{XeO2F2(s)}', rows: [
+      { el: 'Xe', options: ['Xe(g)', 'Xe(s)', '{Xe2(g)}'], answer: 0, coef: 1 },
+      { el: 'O', options: O_OPTS, answer: 0, coef: 1 },
+      { el: 'F', options: ['{F2(g)}', 'F(g)', '{F2(l)}'], answer: 0, coef: 1 }] }],
+    steps: [
+      'Count atoms in {XeO2F2}: Xe = 1, O = 2, F = 2.',
+      'Standard states: Xe(g) (noble gases are single atoms), {O2(g)}, {F2(g)}.',
+      'Coefficients: Xe = 1, {O2} = 2 ÷ 2 = 1, {F2} = 2 ÷ 2 = 1.',
+      'Answer: Xe(g) + {O2(g)} + {F2(g)} → {XeO2F2(s)}.'] },
+  { slot: 2, pts: 8,
+    prompt: 'Use the thermochemical equation to find the standard enthalpy change, in kJ, for the reaction that produces 25.00 g of {H2O(g)}.<div class="eq">{Fe2O3(s)} + {3H2(g)} → 2Fe(s) + {3H2O(g)}    ΔH°rxn = +98.8 kJ</div><p class="data">Molar masses: H = 1.008, O = 15.999 g/mol</p>',
+    parts: [num(45.7, { label: 'Enthalpy change', signed: true, unit: 'kJ', sf: 3, show: '+45.7 kJ', traps: [
+      { v: 137.1, msg: 'You used 98.8 kJ per mole of {H2O}. The 98.8 kJ is for 3 mol {H2O}, so divide by 3.' },
+      { v: 68.6, msg: 'You divided by 2, the coefficient of Fe. Use the coefficient of the substance you have grams of: 3 for {H2O}.' },
+      { v: 2470, msg: 'You multiplied grams by kJ. Convert 25.00 g of {H2O} to moles first.' }] })],
+    steps: [
+      'Molar mass of {H2O} = 2(1.008) + 15.999 = 18.015 g/mol. Moles = 25.00 ÷ 18.015 = 1.388 mol.',
+      'The +98.8 kJ is for 3 mol {H2O}, which is +32.93 kJ per mol {H2O}.',
+      'ΔH = 1.388 mol × (+98.8 kJ ÷ 3 mol) = +45.7 kJ. The sign stays positive because the reaction is endothermic.'] },
+  { slot: 3, pts: 8,
+    prompt: 'Use the data table to calculate ΔH°rxn, in kJ, for the decomposition of baking soda<div class="eq">{2NaHCO3(s)} → {Na2CO3(s)} + {CO2(g)} + {H2O(g)}</div>',
+    data: [['{NaHCO3(s)}', '−950.8'], ['{Na2CO3(s)}', '−1130.7'], ['{CO2(g)}', '−393.5'], ['{H2O(g)}', '−241.8']],
+    parts: [num(135.6, { label: 'ΔH°rxn', signed: true, unit: 'kJ', tol: 0.005, dp: 1, show: '+135.6 kJ', traps: [
+      { v: -815.2, msg: 'You left out the coefficients. {NaHCO3} has a coefficient of 2.' }] })],
+    steps: [
+      'Products: −1130.7 + (−393.5) + (−241.8) = −1766.0 kJ.',
+      'Reactants: 2(−950.8) = −1901.6 kJ.',
+      'ΔH°rxn = −1766.0 − (−1901.6) = +135.6 kJ.'] },
+  { slot: 4, pts: 8,
+    prompt: 'Calculate the mass, in grams, of 20.0 L of a diving mixture of He(g) and {O2(g)} at 25 °C and 3.00 atm total pressure. The partial pressure of {O2(g)} is 0.60 atm.<p class="data">Molar masses: He = 4.003, {O2} = 32.00 g/mol</p>',
+    parts: [num(23.5, { label: 'Mass of the mixture', unit: 'g', tol: 0.015, sf: [2, 3], show: '23.5 g', traps: [
+      { v: 281, msg: 'You used 25 for T. The ideal gas law needs kelvin: 298.15 K.' },
+      { v: 64.7, msg: 'You swapped the mole fractions. {O2} is 0.60 ÷ 3.00 = 0.200 of the moles, not He.' },
+      { v: 51.0, msg: '0.60 atm is a partial pressure, not a mole fraction. χ({O2}) = 0.60 ÷ 3.00 = 0.200.' }] })],
+    steps: [
+      'Total moles: n = (3.00 atm)(20.0 L) ÷ (0.082057 × 298.15 K) = 2.452 mol.',
+      'χ({O2}) = 0.60 ÷ 3.00 = 0.200 and χ(He) = 0.800. So n({O2}) = 0.4905 mol and n(He) = 1.962 mol.',
+      'Mass = 0.4905 × 32.00 + 1.962 × 4.003 = 15.70 + 7.85 = 23.5 g.'] },
+  { slot: 5, pts: 8,
+    prompt: 'In the liver, ethanol is oxidized by an enzyme that is saturated at these concentrations:<div class="eq">{C2H5OH} + NAD⁺ → {CH3CHO} + NADH + {H^+}</div>The plot shows [{C2H5OH}] against time. Find the reaction order and the rate constant.',
+    figure: { kind: 'plot', x: { label: 'Time, min', min: 0, max: 200, ticks: [0, 50, 100, 150, 200] },
+      y: { label: '[C2H5OH], M', min: 0, max: 2.5e-2, ticks: [0, 5e-3, 1e-2, 1.5e-2, 2e-2, 2.5e-2], fmt: 'sci' },
+      xs: [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200], m: -5.40e-5, b: 2.00e-2, eq: 'y = −5.40E−05x + 2.00E−02' },
+    parts: [ch('Reaction order', ORDERS, 0, { inline: true }),
+      num(5.40e-5, { label: 'Rate constant k', tol: 0.01, sf: 3, show: '5.40 × 10⁻⁵' }),
+      ch('Units of k', ['M·min⁻¹', 'min⁻¹', 'M⁻¹·min⁻¹', 'M·s⁻¹'], 0, { inline: true })],
+    steps: [
+      'The straight line is [A] against t, which matches the zero-order law [A] = [A]₀ − kt. The enzyme is saturated, so the rate does not depend on [{C2H5OH}].',
+      'Slope = −k, so k = 5.40 × 10⁻⁵.',
+      'The y-axis is in M and the x-axis in min, so k = 5.40 × 10⁻⁵ M/min.'] },
+  { slot: 6, pts: 8,
+    prompt: 'The reaction {2HgCl2(aq)} + {C2O4^2-(aq)} → {2Cl^-(aq)} + {2CO2(g)} + {Hg2Cl2(s)} is first order in [{HgCl2}] and second order in [{C2O4^2-}]. Write the rate law. Then find the factor by which the initial rate changes if [{HgCl2}] is doubled and [{C2O4^2-}] is cut in half.',
+    parts: [{ type: 'exponents', label: 'Rate law: rate = k', species: ['[HgCl2]', '[C2O4^2-]'], answer: [1, 2] },
+      num(0.5, { label: 'Rate changes by a factor of', tol: 0.01, show: '0.5', traps: [
+        { v: 1, msg: 'Oxalate is second order, so halving it multiplies the rate by (½)² = ¼, not ½. Factor = 2 × ¼ = 0.5.' },
+        { v: 0.25, msg: 'You squared the oxalate change but forgot that [HgCl₂] was doubled. Multiply by 2.' }] })],
+    steps: [
+      'Rate = k[{HgCl2}][{C2O4^2-}]². The coefficient 2 on {HgCl2} does not set its order; the stated order is 1.',
+      'Factor = (2)¹ × (½)² = 2 × ¼ = 0.5. The rate is cut in half.'] },
+  energyQ({ R: 90, TS1: 140, I: 70, TS2: 175, P: 20 }, { therm: 0, small: 3, large: 0, ts: 1, steps: [
+    '{2D} sits below {2A} + B, so the overall reaction is exothermic.',
+    'Barriers in diagram units: k₁ = 140 − 90 = 50, k₋₁ = 140 − 70 = 70, k₂ = 175 − 70 = 105, k₋₂ = 175 − 20 = 155.',
+    'Biggest barrier → smallest k: k₋₂. Smallest barrier → largest k: k₁.',
+    'TS₂ is the highest point, and the 105 climb to it from the B + C valley is the biggest climb on the path. TS₂ controls the rate.'] }),
+  { slot: 8, pts: 12,
+    prompt: 'Consider the equilibrium<div class="eq">{PbCl2(s)} ⇌ {Pb^2+(aq)} + {2Cl^-(aq)}    ΔHrxn > 0</div>Write Qc, then predict the shift for each change. {Pb(NO3)2} and {AgNO3} are water-soluble; AgCl is not.',
+    parts: [ch('Qc =', ['[{Pb^2+}][{Cl^-}]^2', '[{Pb^2+}][{Cl^-}]^2 / [{PbCl2}]', '[{Pb^2+}][{Cl^-}]', '[{PbCl2}] / ([{Pb^2+}][{Cl^-}]^2)'], 0),
+      shift('a) Add {Pb(NO3)2(s)}', 0), shift('b) Add {PbCl2(s)}', 1), shift('c) Add {AgNO3(s)}', 2), shift('d) Lower the temperature', 0)],
+    steps: [
+      'Leave out the solid: Qc = [{Pb^2+}][{Cl^-}]².',
+      '{Pb(NO3)2} dissolves and adds {Pb^2+}, a product, so the equilibrium shifts left. Extra solid {PbCl2} does not appear in Q, so there is no change.',
+      '{AgNO3} adds {Ag^+}, which pulls {Cl^-} out as AgCl(s). Removing a product shifts right.',
+      'ΔH > 0 means heat is a reactant. Lowering T removes heat, so the equilibrium shifts left.'] },
+  { slot: 9, pts: 6,
+    prompt: 'Consider the acid–base reaction<div class="eq">{NH4Cl(aq)} + NaF(aq) ⇌ {NH3(aq)} + HF(aq) + NaCl(aq)</div>',
+    parts: [ch('a) Balanced net ionic equation', [
+        '{NH4^+(aq)} + {F^-(aq)} → {NH3(aq)} + HF(aq)',
+        '{NH4Cl(aq)} + NaF(aq) → {NH3(aq)} + HF(aq) + NaCl(aq)',
+        '{NH3(aq)} + HF(aq) → {NH4^+(aq)} + {F^-(aq)}',
+        '{NH4^+(aq)} + {Cl^-(aq)} + {Na^+(aq)} + {F^-(aq)} → {NH3(aq)} + HF(aq) + {Na^+(aq)} + {Cl^-(aq)}'], 0, { w: 2 }),
+      { type: 'pair', label: 'b) One conjugate acid–base pair', species: ['HF', '{NH3}', '{F^-}', '{NH4^+}', '{Cl^-}'], valid: [[0, 2], [3, 1]] }],
+    steps: [
+      'Split the soluble salts. HF is a weak acid and {NH3} is a weak base, so both stay as molecules.',
+      'Cancel the spectators {Na^+} and {Cl^-}: {NH4^+} + {F^-} → {NH3} + HF.',
+      '{NH4^+} gives {H^+} to {F^-}. Pairs: {NH4^+}/{NH3} and HF/{F^-}.'] },
+  { slot: 10, pts: 6,
+    prompt: 'Is the reaction in question 9 reactant-favored or product-favored?<p class="data">Ka(HF) = 6.8×10⁻⁴, Ka({NH4^+}) = 5.6×10⁻¹⁰, Ka(HCN) = 4.9×10⁻¹⁰, Ka({HSO4^-}) = 1.2×10⁻²</p>',
+    parts: [num(8.2e-7, { label: 'K for the reaction', tol: 0.04, sf: 2, show: '8.2 × 10⁻⁷', traps: [
+        { v: 1.2e6, msg: 'You divided upside down. K = Ka(acid on the left, {NH4^+}) ÷ Ka(acid on the right, HF).' }] }),
+      ch('The reaction is', FAV, 0, { inline: true })],
+    steps: [
+      'Acid on the left: {NH4^+}, Ka = 5.6 × 10⁻¹⁰. Acid on the right: HF, Ka = 6.8 × 10⁻⁴.',
+      'K = 5.6 × 10⁻¹⁰ ÷ 6.8 × 10⁻⁴ = 8.2 × 10⁻⁷.',
+      'K < 1 and the weaker acid ({NH4^+}) is on the left, so the reaction is reactant-favored. Ka(HCN) and Ka({HSO4^-}) are distractors.'] },
+  { slot: 11, pts: 8,
+    prompt: 'Rank each set from lowest to highest. Assume otherwise identical conditions.',
+    parts: [ord('a) Increasing pKa in water', ['{H3PO4}', '{HNO3}', '{H2CO3}'], [1, 0, 2]),
+      ord('b) Increasing pKb', ['{HSO4^-}', '{F^-}', '{CN^-}'], [2, 1, 0]),
+      ord('c) Increasing enthalpy of vaporization', ['{CH3CH2CH2OH(l)}', '{CH3COCH3(l)}', '{CH3CH2CH2CH3(l)}'], [2, 1, 0]),
+      ord('d) Increasing surface tension', ['{CH3OCH3(l)}', '{C2H6(l)}', '{H2O(l)}'], [1, 0, 2])],
+    steps: [
+      'a) {HNO3} is a strong acid (lowest pKa). {H3PO4} is weak (pKa ≈ 2.1). {H2CO3} is weaker still (pKa ≈ 6.4). {HNO3} < {H3PO4} < {H2CO3}.',
+      'b) {CN^-} is the base of very weak HCN (pKb ≈ 4.7). {F^-} is the base of weak HF (pKb ≈ 10.8). {HSO4^-} is the base of strong {H2SO4}, so it barely acts as a base. {CN^-} < {F^-} < {HSO4^-}.',
+      'c) All about 58–60 g/mol. Butane has dispersion only, acetone adds dipole–dipole, 1-propanol adds H-bonding. {CH3CH2CH2CH3} < {CH3COCH3} < {CH3CH2CH2OH}.',
+      'd) {C2H6}: dispersion only. {CH3OCH3}: dipole–dipole. {H2O}: H-bonding. {C2H6} < {CH3OCH3} < {H2O}.'] },
+  { slot: 12, pts: 12,
+    prompt: 'Calculate the pH of each solution at 25 °C.',
+    parts: [pH(10.57, { label: 'a) 0.080 M hydrazine, {N2H4}, pKb = 5.77', show: '10.57', traps: [{ v: 3.43, msg: '3.43 is the pOH. pH = 14.00 − 3.43.' }] }),
+      pH(12.85, { label: 'b) 0.035 M {Sr(OH)2}, fully dissociated', show: '12.85', traps: [{ v: 12.54, msg: 'Each {Sr(OH)2} gives 2 OH⁻, so [OH⁻] = 2 × 0.035 = 0.070 M.' }, { v: 1.15, msg: '1.15 is the pOH. pH = 14.00 − 1.15.' }] })],
+    steps: [
+      'a) Kb = 10^(−5.77) = 1.70 × 10⁻⁶. [OH⁻] = √(1.70 × 10⁻⁶ × 0.080) = 3.69 × 10⁻⁴ M.',
+      'pOH = −log(3.69 × 10⁻⁴) = 3.43, so pH = 14.00 − 3.43 = 10.57.',
+      'b) [OH⁻] = 2 × 0.035 = 0.070 M, so pOH = −log(0.070) = 1.15.',
+      'pH = 14.00 − 1.15 = 12.85.'] }
+] }
+];
+
+/* ---------- Topic practice: 3 sets x 12 problem types, used only by practice mode ----------
+   These questions appear in no exam, so practicing a topic never repeats an exam question.
+   Each question stands alone (slot 10 restates its reaction) because practice shows them one at a time. */
+const DRILLS = [
+/* ================= PRACTICE SET P1 ================= */
+{ id: 'P1', code: 'P1', title: 'Topic practice', questions: [
+  { slot: 1, pts: 8,
+    prompt: 'Write the balanced formation reaction for {KClO3(s)}. Show the state of every chemical.',
+    parts: [{ type: 'formation', product: '{KClO3(s)}', rows: [
+      { el: 'K', options: ['K(s)', 'K(g)', '{K^+(aq)}'], answer: 0, coef: 1 },
+      { el: 'Cl', options: ['{Cl2(g)}', 'Cl(g)', '{Cl2(l)}'], answer: 0, coef: 1 / 2 },
+      { el: 'O', options: O_OPTS, answer: 0, coef: 3 / 2 }] }],
+    steps: [
+      'Count atoms in {KClO3}: K = 1, Cl = 1, O = 3.',
+      'Standard states: K(s), {Cl2(g)}, {O2(g)}.',
+      'Coefficients: K = 1, {Cl2} = 1 ÷ 2 = ½, {O2} = 3 ÷ 2 = 3/2.',
+      'Answer: K(s) + ½ {Cl2(g)} + 3/2 {O2(g)} → {KClO3(s)}.'] },
+  { slot: 2, pts: 8,
+    prompt: 'Use the thermochemical equation to find the standard enthalpy change, in kJ, for the reaction that produces 25.00 g of {H2O(l)}.<div class="eq">{CH4(g)} + {2O2(g)} → {CO2(g)} + {2H2O(l)}    ΔH°rxn = −890.3 kJ</div><p class="data">Molar masses: H = 1.008, O = 15.999 g/mol</p>',
+    parts: [num(-617.7, { label: 'Enthalpy change', signed: true, unit: 'kJ', sf: 4, show: '−617.7 kJ', traps: [
+      { v: -1235, msg: 'The −890.3 kJ is for 2 mol {H2O}. Divide by 2 to get the heat per mole of {H2O}.' },
+      { v: -22258, msg: 'You multiplied grams by kJ. Convert 25.00 g of {H2O} to moles first.' }] })],
+    steps: [
+      'Molar mass of {H2O} = 2(1.008) + 15.999 = 18.015 g/mol. Moles = 25.00 ÷ 18.015 = 1.388 mol.',
+      'The −890.3 kJ is for 2 mol {H2O}, which is −445.2 kJ per mol {H2O}.',
+      'ΔH = 1.388 mol × (−890.3 kJ ÷ 2 mol) = −617.7 kJ.'] },
+  { slot: 3, pts: 8,
+    prompt: 'Use the data table to calculate ΔH°rxn, in kJ, for the combustion of ethanol<div class="eq">{C2H5OH(l)} + {3O2(g)} → {2CO2(g)} + {3H2O(l)}</div>',
+    data: [['{C2H5OH(l)}', '−277.6'], ['{O2(g)}', '0'], ['{CO2(g)}', '−393.5'], ['{H2O(l)}', '−285.8']],
+    parts: [num(-1366.8, { label: 'ΔH°rxn', signed: true, unit: 'kJ', tol: 0.005, dp: 1, show: '−1366.8 kJ', traps: [
+      { v: -401.7, msg: 'You left out the coefficients. Multiply {CO2} by 2 and {H2O} by 3 first.' },
+      { v: -1922.0, msg: 'You added the reactant term instead of subtracting it. ΔH°rxn = products − reactants.' }] })],
+    steps: [
+      'Products: 2(−393.5) + 3(−285.8) = −787.0 − 857.4 = −1644.4 kJ.',
+      'Reactants: −277.6 + 3(0) = −277.6 kJ.',
+      'ΔH°rxn = −1644.4 − (−277.6) = −1366.8 kJ.'] },
+  { slot: 4, pts: 8,
+    prompt: 'Calculate the mass, in grams, of 5.00 L of a mixture of {N2(g)} and {CO2(g)} at 25 °C and 0.800 atm total pressure. The partial pressure of {CO2(g)} is 0.200 atm.<p class="data">Molar masses: {N2} = 28.01, {CO2} = 44.01 g/mol</p>',
+    parts: [num(5.23, { label: 'Mass of the mixture', unit: 'g', tol: 0.015, sf: 3, show: '5.23 g', traps: [
+      { v: 62.4, msg: 'You used 25 for T. The ideal gas law needs kelvin: 298.15 K.' },
+      { v: 6.54, msg: 'You swapped the mole fractions. {CO2} is 0.200 ÷ 0.800 = 0.250 of the moles, not {N2}.' }] })],
+    steps: [
+      'Total moles: n = (0.800 atm)(5.00 L) ÷ (0.082057 × 298.15 K) = 0.1635 mol.',
+      'χ({CO2}) = 0.200 ÷ 0.800 = 0.250 and χ({N2}) = 0.750. So n({CO2}) = 0.04087 mol and n({N2}) = 0.1226 mol.',
+      'Mass = 0.04087 × 44.01 + 0.1226 × 28.01 = 1.80 + 3.43 = 5.23 g.'] },
+  { slot: 5, pts: 8,
+    prompt: 'Ethyl acetate and NaOH, taken in a 1:1 mole ratio, react in water:<div class="eq">{CH3COOC2H5} + {OH^-} → {CH3COO^-} + {C2H5OH}</div>The plot shows 1/[{OH^-}] against time. Find the reaction order and the rate constant.',
+    figure: { kind: 'plot', x: { label: 'Time, min', min: 0, max: 10, ticks: [0, 2, 4, 6, 8, 10] },
+      y: { label: '1/[OH^-]', min: 0, max: 100, ticks: [0, 20, 40, 60, 80, 100], fmt: 'int' },
+      xs: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], m: 6.60, b: 20.0, eq: 'y = 6.60x + 20.0' },
+    parts: [ch('Reaction order', ORDERS, 2, { inline: true }),
+      num(6.60, { label: 'Rate constant k', tol: 0.01, sf: 3, show: '6.60' }),
+      ch('Units of k', ['M⁻¹·min⁻¹', 'min⁻¹', 'M·min⁻¹', 'M⁻¹·s⁻¹'], 0, { inline: true })],
+    steps: [
+      'The straight line is 1/[A] against t, which matches the second-order law 1/[A] = kt + 1/[A]₀.',
+      'For second order, k = slope = 6.60.',
+      'The y-axis is in M⁻¹ and the x-axis in min, so k = 6.60 M⁻¹·min⁻¹.'] },
+  { slot: 6, pts: 8,
+    prompt: 'The reaction {CH3Br(aq)} + {OH^-(aq)} → {CH3OH(aq)} + {Br^-(aq)} is first order in [{CH3Br}] and first order in [{OH^-}]. Write the rate law. Then find the factor by which the initial rate changes if [{CH3Br}] is tripled and [NaOH] is doubled.',
+    parts: [{ type: 'exponents', label: 'Rate law: rate = k', species: ['[CH3Br]', '[OH^-]'], answer: [1, 1] },
+      num(6, { label: 'Rate changes by a factor of', tol: 0.01, show: '6', traps: [
+        { v: 5, msg: 'You added the factors. Multiply them: 3 × 2 = 6.' },
+        { v: 3, msg: 'NaOH supplies {OH^-}, so doubling [NaOH] doubles [{OH^-}] too. Factor = 3 × 2 = 6.' }] })],
+    steps: [
+      'Rate = k[{CH3Br}][{OH^-}].',
+      'NaOH is a strong base, so doubling it doubles [{OH^-}].',
+      'Factor = (3)¹ × (2)¹ = 6.'] },
+  energyQ({ R: 30, TS1: 150, I: 10, TS2: 90, P: 60 }, { therm: 1, small: 1, large: 3, ts: 0, steps: [
+    '{2D} sits above {2A} + B, so the overall reaction is endothermic.',
+    'Barriers in diagram units: k₁ = 150 − 30 = 120, k₋₁ = 150 − 10 = 140, k₂ = 90 − 10 = 80, k₋₂ = 90 − 60 = 30.',
+    'Biggest barrier → smallest k: k₋₁. Smallest barrier → largest k: k₋₂.',
+    'TS₁ is the highest point, and the 120 climb to it from {2A} + B is bigger than the 80 climb from B + C to TS₂. TS₁ controls the rate.'] }),
+  { slot: 8, pts: 12,
+    prompt: 'Consider the equilibrium<div class="eq">{2NO2(g)} ⇌ {N2O4(g)}    ΔHrxn < 0</div>Write Qc, then predict the shift for each change.',
+    parts: [ch('Qc =', ['[{N2O4}] / [{NO2}]^2', '[{NO2}]^2 / [{N2O4}]', '[{N2O4}] / [{NO2}]', '[{N2O4}] / 2[{NO2}]'], 0),
+      shift('a) Raise the pressure', 2), shift('b) Raise [{N2O4}]', 0), shift('c) Lower [{NO2}]', 0), shift('d) Lower the temperature', 2)],
+    steps: [
+      'Coefficients become powers: Qc = [{N2O4}] ÷ [{NO2}]².',
+      'Left side has 2 mol of gas and the right side has 1. Raising pressure shifts toward fewer moles: right.',
+      'More {N2O4} (product) shifts left. Removing {NO2} (reactant) shifts left to replace it.',
+      'ΔH < 0 means heat is a product. Lowering T removes heat, so the equilibrium shifts right.'] },
+  { slot: 9, pts: 6,
+    prompt: 'Consider the acid–base reaction<div class="eq">{NaHSO4(aq)} + {NaCH3COO(aq)} ⇌ {Na2SO4(aq)} + {CH3COOH(aq)}</div>',
+    parts: [ch('a) Balanced net ionic equation', [
+        '{HSO4^-(aq)} + {CH3COO^-(aq)} → {SO4^2-(aq)} + {CH3COOH(aq)}',
+        '{NaHSO4(aq)} + {NaCH3COO(aq)} → {Na2SO4(aq)} + {CH3COOH(aq)}',
+        '{H^+(aq)} + {CH3COO^-(aq)} → {CH3COOH(aq)}',
+        '{HSO4^-(aq)} + {CH3COO^-(aq)} → {SO4^2-(aq)} + {H^+(aq)} + {CH3COO^-(aq)}'], 0, { w: 2 }),
+      { type: 'pair', label: 'b) One conjugate acid–base pair', species: ['{CH3COOH}', '{SO4^2-}', '{CH3COO^-}', '{HSO4^-}', '{Na^+}'], valid: [[3, 1], [0, 2]] }],
+    steps: [
+      'Split the soluble salts. Acetic acid is a weak acid, so it stays as a molecule. {HSO4^-} is only partly ionized, so it stays as {HSO4^-}.',
+      'Cancel the spectator {2Na^+}: {HSO4^-} + {CH3COO^-} → {SO4^2-} + {CH3COOH}.',
+      '{HSO4^-} gives {H^+} to {CH3COO^-}. Pairs: {HSO4^-}/{SO4^2-} and {CH3COOH}/{CH3COO^-}.'] },
+  { slot: 10, pts: 6,
+    prompt: 'Is this reaction reactant-favored or product-favored?<div class="eq">{HSO4^-(aq)} + {CH3COO^-(aq)} ⇌ {SO4^2-(aq)} + {CH3COOH(aq)}</div><p class="data">Ka({H2SO4}) ≈ 10³ (strong), Ka({HSO4^-}) = 1.2×10⁻², Ka({CH3COOH}) = 1.8×10⁻⁵, Ka(HF) = 6.8×10⁻⁴</p>',
+    parts: [num(6.7e2, { label: 'K for the reaction', tol: 0.04, sf: 2, show: '6.7 × 10²', traps: [
+        { v: 1.5e-3, msg: 'You divided upside down. K = Ka(acid on the left, {HSO4^-}) ÷ Ka(acid on the right, {CH3COOH}).' }] }),
+      ch('The reaction is', FAV, 1, { inline: true })],
+    steps: [
+      'Acid on the left: {HSO4^-}, Ka = 1.2 × 10⁻². Acid on the right: {CH3COOH}, Ka = 1.8 × 10⁻⁵.',
+      'K = 1.2 × 10⁻² ÷ 1.8 × 10⁻⁵ = 6.7 × 10².',
+      'K > 1 and the weaker acid ({CH3COOH}) is on the right, so the reaction is product-favored. Ka({H2SO4}) and Ka(HF) are distractors.'] },
+  { slot: 11, pts: 8,
+    prompt: 'Rank each set from lowest to highest. Assume otherwise identical conditions.',
+    parts: [ord('a) Increasing pKa in water', ['HCN', '{HNO3}', '{HNO2}'], [1, 2, 0]),
+      ord('b) Increasing pKb', ['{Br^-}', '{CH3COO^-}', '{S^2-}'], [2, 1, 0]),
+      ord('c) Increasing enthalpy of vaporization', ['Ar(l)', 'Ne(l)', 'Kr(l)'], [1, 0, 2]),
+      ord('d) Increasing surface tension', ['{H2O(l)}', '{CH2Cl2(l)}', '{C6H14(l)}'], [2, 1, 0])],
+    steps: [
+      'a) {HNO3} is a strong acid (lowest pKa). {HNO2} is weak (pKa ≈ 3.3). HCN is weaker still (pKa ≈ 9.2). {HNO3} < {HNO2} < HCN.',
+      'b) {S^2-} is the base of extremely weak {HS^-}, so it is the strongest base. {CH3COO^-} is the base of weak acetic acid (pKb ≈ 9.3). {Br^-} is the base of strong HBr, so it barely acts as a base. {S^2-} < {CH3COO^-} < {Br^-}.',
+      'c) Noble gases have only dispersion, which grows with size. Ne < Ar < Kr.',
+      'd) Hexane: dispersion only. {CH2Cl2}: dipole–dipole. {H2O}: H-bonding. {C6H14} < {CH2Cl2} < {H2O}.'] },
+  { slot: 12, pts: 12,
+    prompt: 'Calculate the pH of each solution at 25 °C.',
+    parts: [pH(12.22, { label: 'a) 0.50 M ethylamine, {C2H5NH2}, pKb = 3.25', show: '12.22', traps: [{ v: 1.78, msg: '1.78 is the pOH. pH = 14.00 − 1.78.' }] }),
+      pH(13.08, { label: 'b) 0.12 M KOH, fully dissociated', show: '13.08', traps: [{ v: 0.92, msg: '0.92 is the pOH. pH = 14.00 − 0.92.' }] })],
+    steps: [
+      'a) Kb = 10^(−3.25) = 5.62 × 10⁻⁴. [OH⁻] = √(5.62 × 10⁻⁴ × 0.50) = 0.0168 M, about 3% of 0.50 M, so the shortcut holds.',
+      'pOH = −log(0.0168) = 1.78, so pH = 14.00 − 1.78 = 12.22.',
+      'b) KOH gives one {OH^-} per formula, so [OH⁻] = 0.12 M and pOH = −log(0.12) = 0.92.',
+      'pH = 14.00 − 0.92 = 13.08.'] }
+] },
+
+/* ================= PRACTICE SET P2 ================= */
+{ id: 'P2', code: 'P2', title: 'Topic practice', questions: [
+  { slot: 1, pts: 8,
+    prompt: 'Write the balanced formation reaction for {NaHCO3(s)}. Show the state of every chemical. The standard state of carbon is graphite, C(s).',
+    parts: [{ type: 'formation', product: '{NaHCO3(s)}', rows: [
+      { el: 'Na', options: ['Na(s)', 'Na(g)', '{Na^+(aq)}'], answer: 0, coef: 1 },
+      { el: 'H', options: H_OPTS, answer: 0, coef: 1 / 2 },
+      { el: 'C', options: ['C(s)', 'C(g)', 'CO(g)'], answer: 0, coef: 1 },
+      { el: 'O', options: O_OPTS, answer: 0, coef: 3 / 2 }] }],
+    steps: [
+      'Count atoms in {NaHCO3}: Na = 1, H = 1, C = 1, O = 3.',
+      'Standard states: Na(s), {H2(g)}, C(s, graphite), {O2(g)}.',
+      'Coefficients: Na = 1, {H2} = 1 ÷ 2 = ½, C = 1, {O2} = 3 ÷ 2 = 3/2.',
+      'Answer: Na(s) + ½ {H2(g)} + C(s) + 3/2 {O2(g)} → {NaHCO3(s)}.'] },
+  { slot: 2, pts: 8,
+    prompt: 'Use the thermochemical equation to find the standard enthalpy change, in kJ, for the reaction that produces 25.00 g of CaO(s).<div class="eq">{CaCO3(s)} → CaO(s) + {CO2(g)}    ΔH°rxn = +178.3 kJ</div><p class="data">Molar masses: Ca = 40.078, O = 15.999 g/mol</p>',
+    parts: [num(79.49, { label: 'Enthalpy change', signed: true, unit: 'kJ', tol: 0.015, sf: 4, show: '+79.49 kJ', traps: [
+      { v: 4458, msg: 'You multiplied grams by kJ. Convert 25.00 g of CaO to moles first.' },
+      { v: 400, msg: 'You divided the heat by the moles. Multiply instead: mol × kJ per mol.' }] })],
+    steps: [
+      'Molar mass of CaO = 40.078 + 15.999 = 56.077 g/mol. Moles = 25.00 ÷ 56.077 = 0.4458 mol.',
+      'The +178.3 kJ is for 1 mol CaO.',
+      'ΔH = 0.4458 mol × (+178.3 kJ ÷ 1 mol) = +79.49 kJ. The sign stays positive because the reaction is endothermic.'] },
+  { slot: 3, pts: 8,
+    prompt: 'Use the data table to calculate ΔH°rxn, in kJ, for the combustion of carbon disulfide<div class="eq">{CS2(l)} + {3O2(g)} → {CO2(g)} + {2SO2(g)}</div>',
+    data: [['{CS2(l)}', '+89.0'], ['{O2(g)}', '0'], ['{CO2(g)}', '−393.5'], ['{SO2(g)}', '−296.8']],
+    parts: [num(-1076.1, { label: 'ΔH°rxn', signed: true, unit: 'kJ', tol: 0.005, dp: 1, show: '−1076.1 kJ', traps: [
+      { v: -779.3, msg: 'You left out the coefficients. {SO2} has a coefficient of 2.' },
+      { v: -898.1, msg: 'You added the reactant term instead of subtracting it. ΔH°rxn = products − reactants, and ΔH°f({CS2}) is positive.' }] })],
+    steps: [
+      'Products: −393.5 + 2(−296.8) = −393.5 − 593.6 = −987.1 kJ.',
+      'Reactants: +89.0 + 3(0) = +89.0 kJ. Watch the sign: {CS2} has a positive ΔH°f.',
+      'ΔH°rxn = −987.1 − (+89.0) = −1076.1 kJ.'] },
+  { slot: 4, pts: 8,
+    prompt: 'Calculate the mass, in grams, of a 250. mL sample of {H2(g)} and Ar(g) at 50 °C and 1.10 atm total pressure. The partial pressure of {H2(g)} is 0.330 atm.<p class="data">Molar masses: {H2} = 2.016, Ar = 39.95 g/mol</p>',
+    parts: [num(0.296, { label: 'Mass of the sample', unit: 'g', tol: 0.015, sf: 3, show: '0.296 g', traps: [
+      { v: 296, msg: 'You used 250 L. Convert 250. mL to 0.250 L.' },
+      { v: 1.92, msg: 'You used 50 for T. The ideal gas law needs kelvin: 50 + 273.15 = 323.15 K.' },
+      { v: 0.139, msg: 'You swapped the mole fractions. {H2} is 0.330 ÷ 1.10 = 0.300 of the moles.' }] })],
+    steps: [
+      'Total moles: n = (1.10 atm)(0.250 L) ÷ (0.082057 × 323.15 K) = 0.01037 mol.',
+      'χ({H2}) = 0.330 ÷ 1.10 = 0.300 and χ(Ar) = 0.700. So n({H2}) = 0.003111 mol and n(Ar) = 0.007260 mol.',
+      'Mass = 0.003111 × 2.016 + 0.007260 × 39.95 = 0.0063 + 0.2900 = 0.296 g.'] },
+  { slot: 5, pts: 8,
+    prompt: 'Chloroethane decomposes in the gas phase:<div class="eq">{C2H5Cl(g)} → {C2H4(g)} + HCl(g)</div>The plot shows ln[{C2H5Cl}] against time. Find the reaction order and the rate constant.',
+    figure: { kind: 'plot', x: { label: 'Time, sec', min: 0, max: 1000, ticks: [0, 200, 400, 600, 800, 1000] },
+      y: { label: 'ln[C2H5Cl]', min: -4.8, max: -2.8, ticks: [-4.8, -4.4, -4.0, -3.6, -3.2, -2.8], fmt: 'f1' },
+      xs: [0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000], m: -1.60e-3, b: -2.996, eq: 'y = −1.60E−03x − 2.996' },
+    parts: [ch('Reaction order', ORDERS, 1, { inline: true }),
+      num(1.60e-3, { label: 'Rate constant k', tol: 0.01, sf: 3, show: '1.60 × 10⁻³' }),
+      ch('Units of k', ['s⁻¹', 'M·s⁻¹', 'M⁻¹·s⁻¹', 'min⁻¹'], 0, { inline: true })],
+    steps: [
+      'The straight line is ln[A] against t, which matches the first-order law ln[A] = −kt + ln[A]₀.',
+      'Slope = −k, so k = 1.60 × 10⁻³.',
+      'ln has no units and the x-axis is in s, so k = 1.60 × 10⁻³ s⁻¹.'] },
+  { slot: 6, pts: 8,
+    prompt: 'The reaction {2ClO2(aq)} + {2OH^-(aq)} → {ClO3^-(aq)} + {ClO2^-(aq)} + {H2O(l)} is second order in [{ClO2}] and first order in [{OH^-}]. Write the rate law. Then find the factor by which the initial rate changes if [{ClO2}] is tripled and [{OH^-}] is cut to one third.',
+    parts: [{ type: 'exponents', label: 'Rate law: rate = k', species: ['[ClO2]', '[OH^-]'], answer: [2, 1] },
+      num(3, { label: 'Rate changes by a factor of', tol: 0.01, show: '3', traps: [
+        { v: 1, msg: '{ClO2} is second order, so tripling it gives 3² = 9, not 3. Factor = 9 × ⅓ = 3.' },
+        { v: 9, msg: 'You squared the {ClO2} change but forgot that [{OH^-}] was cut to one third. Multiply by ⅓.' }] })],
+    steps: [
+      'Rate = k[{ClO2}]²[{OH^-}].',
+      'Factor = (3)² × (⅓)¹ = 9 ÷ 3 = 3.'] },
+  energyQ({ R: 80, TS1: 160, I: 0, TS2: 130, P: 70 }, { therm: 0, small: 1, large: 3, ts: 1, steps: [
+    '{2D} sits just below {2A} + B, so the overall reaction is exothermic.',
+    'Barriers in diagram units: k₁ = 160 − 80 = 80, k₋₁ = 160 − 0 = 160, k₂ = 130 − 0 = 130, k₋₂ = 130 − 70 = 60.',
+    'Biggest barrier → smallest k: k₋₁. Smallest barrier → largest k: k₋₂.',
+    'B + C is a deep valley. Climbing out of it to TS₂ takes 130, more than the 80 climb to TS₁, so TS₂ controls the rate even though TS₁ is drawn higher.'] }),
+  { slot: 8, pts: 12,
+    prompt: 'Consider the equilibrium<div class="eq">{CaCO3(s)} ⇌ CaO(s) + {CO2(g)}    ΔHrxn > 0</div>Write Qc, then predict the shift for each change.',
+    parts: [ch('Qc =', ['[{CO2}]', '[CaO][{CO2}] / [{CaCO3}]', '[{CaCO3}] / ([CaO][{CO2}])', '1 / [{CO2}]'], 0),
+      shift('a) Add CaO(s)', 1), shift('b) Remove some {CO2}', 2), shift('c) Raise the pressure', 0), shift('d) Raise the temperature', 2)],
+    steps: [
+      'Both solids drop out, so Qc = [{CO2}].',
+      'Extra solid CaO does not appear in Q, so there is no change.',
+      'Removing {CO2} (product) shifts right to replace it. Raising pressure shifts toward fewer moles of gas: the left has 0, so left.',
+      'ΔH > 0 means heat is a reactant. Raising T shifts right.'] },
+  { slot: 9, pts: 6,
+    prompt: 'Consider the acid–base reaction<div class="eq">{NH4Cl(aq)} + {NaCH3COO(aq)} ⇌ {NH3(aq)} + {CH3COOH(aq)} + NaCl(aq)</div>',
+    parts: [ch('a) Balanced net ionic equation', [
+        '{NH4^+(aq)} + {CH3COO^-(aq)} → {NH3(aq)} + {CH3COOH(aq)}',
+        '{NH4Cl(aq)} + {NaCH3COO(aq)} → {NH3(aq)} + {CH3COOH(aq)} + NaCl(aq)',
+        '{NH3(aq)} + {CH3COOH(aq)} → {NH4^+(aq)} + {CH3COO^-(aq)}',
+        '{Na^+(aq)} + {Cl^-(aq)} → NaCl(aq)'], 0, { w: 2 }),
+      { type: 'pair', label: 'b) One conjugate acid–base pair', species: ['{NH3}', '{CH3COOH}', '{NH4^+}', '{CH3COO^-}', '{Na^+}'], valid: [[2, 0], [1, 3]] }],
+    steps: [
+      'Split the soluble salts. {NH3} (weak base) and acetic acid (weak acid) stay as molecules. NaCl is soluble, so it splits too.',
+      'Cancel the spectators {Na^+} and {Cl^-}: {NH4^+} + {CH3COO^-} → {NH3} + {CH3COOH}.',
+      '{NH4^+} gives {H^+} to {CH3COO^-}. Pairs: {NH4^+}/{NH3} and {CH3COOH}/{CH3COO^-}.'] },
+  { slot: 10, pts: 6,
+    prompt: 'Is this reaction reactant-favored or product-favored?<div class="eq">{NH4^+(aq)} + {CH3COO^-(aq)} ⇌ {NH3(aq)} + {CH3COOH(aq)}</div><p class="data">Ka({NH4^+}) = 5.6×10⁻¹⁰, Ka({CH3COOH}) = 1.8×10⁻⁵, Ka(HCN) = 4.9×10⁻¹⁰, Ka({H2CO3}) = 4.3×10⁻⁷</p>',
+    parts: [num(3.1e-5, { label: 'K for the reaction', tol: 0.04, sf: 2, show: '3.1 × 10⁻⁵', traps: [
+        { v: 3.2e4, msg: 'You divided upside down. K = Ka(acid on the left, {NH4^+}) ÷ Ka(acid on the right, {CH3COOH}).' }] }),
+      ch('The reaction is', FAV, 0, { inline: true })],
+    steps: [
+      'Acid on the left: {NH4^+}, Ka = 5.6 × 10⁻¹⁰. Acid on the right: {CH3COOH}, Ka = 1.8 × 10⁻⁵.',
+      'K = 5.6 × 10⁻¹⁰ ÷ 1.8 × 10⁻⁵ = 3.1 × 10⁻⁵.',
+      'K < 1 and the stronger acid ({CH3COOH}) is on the right, so the reaction is reactant-favored. Ka(HCN) and Ka({H2CO3}) are distractors.'] },
+  { slot: 11, pts: 8,
+    prompt: 'Rank each set from lowest to highest. Assume otherwise identical conditions.',
+    parts: [ord('a) Increasing pKa in water', ['{HBrO3}', 'HBrO', '{HBrO2}'], [0, 2, 1]),
+      ord('b) Increasing pKb', ['{F^-}', '{NH3}', '{ClO4^-}'], [1, 0, 2]),
+      ord('c) Increasing enthalpy of vaporization', ['{C5H12(l)}', '{C7H16(l)}', '{C3H8(l)}'], [2, 0, 1]),
+      ord('d) Increasing surface tension', ['{CH3OH(l)}', '{CH3CHO(l)}', '{C2H6(l)}'], [2, 1, 0])],
+    steps: [
+      'a) More O on Br → stronger acid → lower pKa. {HBrO3} < {HBrO2} < HBrO.',
+      'b) {NH3} is a weak base (pKb ≈ 4.75). {F^-} is the base of weak HF (pKb ≈ 10.8). {ClO4^-} is the base of strong {HClO4}, so it barely acts as a base. {NH3} < {F^-} < {ClO4^-}.',
+      'c) Nonpolar alkanes: only dispersion, which grows with chain length. {C3H8} < {C5H12} < {C7H16}.',
+      'd) Ethane: dispersion only. Acetaldehyde: dipole–dipole. Methanol: H-bonding. {C2H6} < {CH3CHO} < {CH3OH}.'] },
+  { slot: 12, pts: 12,
+    prompt: 'Calculate the pH of each solution at 25 °C.',
+    parts: [pH(9.02, { label: 'a) 0.20 M sodium acetate, {NaCH3COO} ({CH3COO^-} pKb = 9.26)', show: '9.02', traps: [{ v: 4.98, msg: '4.98 is the pOH. pH = 14.00 − 4.98.' }] }),
+      pH(2.70, { label: 'b) 0.0020 M HI, pKa = −10', show: '2.70' })],
+    steps: [
+      'a) Acetate is a weak base. Kb = 10^(−9.26) = 5.5 × 10⁻¹⁰. [OH⁻] = √(5.5 × 10⁻¹⁰ × 0.20) = 1.05 × 10⁻⁵ M.',
+      'pOH = −log(1.05 × 10⁻⁵) = 4.98, so pH = 14.00 − 4.98 = 9.02.',
+      'b) A negative pKa means HI is a strong acid that ionizes completely, so [H⁺] = 0.0020 M.',
+      'pH = −log(0.0020) = 2.70.'] }
+] },
+
+/* ================= PRACTICE SET P3 ================= */
+{ id: 'P3', code: 'P3', title: 'Topic practice', questions: [
+  { slot: 1, pts: 8,
+    prompt: 'Write the balanced formation reaction for {NaH2PO4(s)}. Show the state of every chemical. The standard state of phosphorus is white phosphorus, {P4(s)}.',
+    parts: [{ type: 'formation', product: '{NaH2PO4(s)}', rows: [
+      { el: 'Na', options: ['Na(s)', 'Na(g)', '{Na^+(aq)}'], answer: 0, coef: 1 },
+      { el: 'H', options: H_OPTS, answer: 0, coef: 1 },
+      { el: 'P', options: ['{P4(s)}', 'P(s)', '{P4(g)}'], answer: 0, coef: 1 / 4 },
+      { el: 'O', options: O_OPTS, answer: 0, coef: 2 }] }],
+    steps: [
+      'Count atoms in {NaH2PO4}: Na = 1, H = 2, P = 1, O = 4.',
+      'Standard states: Na(s), {H2(g)}, {P4(s)}, {O2(g)}.',
+      'Coefficients: Na = 1, {H2} = 2 ÷ 2 = 1, {P4} = 1 ÷ 4 = ¼, {O2} = 4 ÷ 2 = 2.',
+      'Answer: Na(s) + {H2(g)} + ¼ {P4(s)} + {2O2(g)} → {NaH2PO4(s)}.'] },
+  { slot: 2, pts: 8,
+    prompt: 'Use the thermochemical equation to find the standard enthalpy change, in kJ, for the reaction that produces 25.00 g of {O2(g)}.<div class="eq">{2H2O2(l)} → {2H2O(l)} + {O2(g)}    ΔH°rxn = −196.1 kJ</div><p class="data">Molar mass: {O2} = 32.00 g/mol</p>',
+    parts: [num(-153.2, { label: 'Enthalpy change', signed: true, unit: 'kJ', sf: 4, show: '−153.2 kJ', traps: [
+      { v: -76.6, msg: 'You divided by 2, the coefficient of {H2O2}. Only 1 mol {O2} forms per −196.1 kJ, so use the coefficient of {O2}: 1.' },
+      { v: -4903, msg: 'You multiplied grams by kJ. Convert 25.00 g of {O2} to moles first.' }] })],
+    steps: [
+      'Moles of {O2}: 25.00 g ÷ 32.00 g/mol = 0.7813 mol.',
+      'The −196.1 kJ is for 1 mol {O2}, the coefficient of the substance you have grams of.',
+      'ΔH = 0.7813 mol × (−196.1 kJ ÷ 1 mol) = −153.2 kJ.'] },
+  { slot: 3, pts: 8,
+    prompt: 'Use the data table to calculate ΔH°rxn, in kJ, for<div class="eq">{2SO3(g)} → {2SO2(g)} + {O2(g)}</div>',
+    data: [['{SO3(g)}', '−395.7'], ['{SO2(g)}', '−296.8'], ['{O2(g)}', '0']],
+    parts: [num(197.8, { label: 'ΔH°rxn', signed: true, unit: 'kJ', tol: 0.005, dp: 1, show: '+197.8 kJ', traps: [
+      { v: 98.9, msg: 'You left out the coefficients. Both {SO3} and {SO2} have a coefficient of 2.' }] })],
+    steps: [
+      'Products: 2(−296.8) + 0 = −593.6 kJ.',
+      'Reactants: 2(−395.7) = −791.4 kJ.',
+      'ΔH°rxn = −593.6 − (−791.4) = +197.8 kJ.'] },
+  { slot: 4, pts: 8,
+    prompt: 'Calculate the mass, in grams, of 12.0 L of a mixture of {SO2(g)} and {O2(g)} at 100 °C and 2.00 atm total pressure. The partial pressure of {SO2(g)} is 0.50 atm.<p class="data">Molar masses: {SO2} = 64.07, {O2} = 32.00 g/mol</p>',
+    parts: [num(31.4, { label: 'Mass of the mixture', unit: 'g', tol: 0.015, sf: [2, 3], show: '31.4 g', traps: [
+      { v: 117, msg: 'You used 100 for T. The ideal gas law needs kelvin: 100 + 273.15 = 373.15 K.' },
+      { v: 43.9, msg: 'You swapped the mole fractions. {SO2} is 0.50 ÷ 2.00 = 0.25 of the moles, not {O2}.' }] })],
+    steps: [
+      'Total moles: n = (2.00 atm)(12.0 L) ÷ (0.082057 × 373.15 K) = 0.7838 mol.',
+      'χ({SO2}) = 0.50 ÷ 2.00 = 0.25 and χ({O2}) = 0.75. So n({SO2}) = 0.1960 mol and n({O2}) = 0.5879 mol.',
+      'Mass = 0.1960 × 64.07 + 0.5879 × 32.00 = 12.56 + 18.81 = 31.4 g.'] },
+  { slot: 5, pts: 8,
+    prompt: 'Acetone is iodinated in acidic water. With acetone and acid in large excess, only [{I2}] changes:<div class="eq">{CH3COCH3} + {I2} → {CH3COCH2I} + HI</div>The plot shows [{I2}] against time. Find the reaction order and the rate constant.',
+    figure: { kind: 'plot', x: { label: 'Time, sec', min: 0, max: 400, ticks: [0, 100, 200, 300, 400] },
+      y: { label: '[I2], M', min: 0, max: 2.5e-3, ticks: [0, 5e-4, 1e-3, 1.5e-3, 2e-3, 2.5e-3], fmt: 'sci' },
+      xs: [0, 40, 80, 120, 160, 200, 240, 280, 320, 360, 400], m: -4.00e-6, b: 2.00e-3, eq: 'y = −4.00E−06x + 2.00E−03' },
+    parts: [ch('Reaction order', ORDERS, 0, { inline: true }),
+      num(4.00e-6, { label: 'Rate constant k', tol: 0.01, sf: 3, show: '4.00 × 10⁻⁶' }),
+      ch('Units of k', ['M·s⁻¹', 's⁻¹', 'M⁻¹·s⁻¹', 'M·min⁻¹'], 0, { inline: true })],
+    steps: [
+      'The straight line is [A] against t, which matches the zero-order law [A] = [A]₀ − kt. The rate does not depend on [{I2}].',
+      'Slope = −k, so k = 4.00 × 10⁻⁶.',
+      'The y-axis is in M and the x-axis in s, so k = 4.00 × 10⁻⁶ M/s.'] },
+  { slot: 6, pts: 8,
+    prompt: 'The reaction {IO3^-(aq)} + {5I^-(aq)} + {6H^+(aq)} → {3I2(aq)} + {3H2O(l)} is first order in [{IO3^-}], second order in [{I^-}] and second order in [{H^+}]. Write the rate law. Then find the factor by which the initial rate changes if [HI] is doubled and [{IO3^-}] stays the same.',
+    parts: [{ type: 'exponents', label: 'Rate law: rate = k', species: ['[IO3^-]', '[I^-]', '[H^+]'], answer: [1, 2, 2] },
+      num(16, { label: 'Rate changes by a factor of', tol: 0.01, show: '16', traps: [
+        { v: 4, msg: 'Doubling HI doubles both [I⁻] and [H⁺], not just one of them. Factor = 2² × 2² = 16.' },
+        { v: 8, msg: 'Both I⁻ and H⁺ are second order. Factor = 2² × 2² = 16.' }] })],
+    steps: [
+      'Rate = k[{IO3^-}][{I^-}]²[{H^+}]².',
+      'HI is a strong acid, so doubling it doubles both [{I^-}] and [{H^+}].',
+      'Factor = 1 (unchanged {IO3^-}) × 2² × 2² = 16.'] },
+  energyQ({ R: 50, TS1: 110, I: 20, TS2: 130, P: 50 }, { therm: 2, small: 2, large: 0, ts: 1, steps: [
+    '{2D} sits at the same level as {2A} + B, so the overall reaction is thermoneutral.',
+    'Barriers in diagram units: k₁ = 110 − 50 = 60, k₋₁ = 110 − 20 = 90, k₂ = 130 − 20 = 110, k₋₂ = 130 − 50 = 80.',
+    'Biggest barrier → smallest k: k₂. Smallest barrier → largest k: k₁.',
+    'TS₂ is the highest point, and the 110 climb to it from the B + C valley is the biggest climb on the path. TS₂ controls the rate.'] }),
+  { slot: 8, pts: 12,
+    prompt: 'Consider the equilibrium<div class="eq">{H2(g)} + {I2(g)} ⇌ 2HI(g)    ΔHrxn < 0</div>Write Qc, then predict the shift for each change.',
+    parts: [ch('Qc =', ['[HI]^2 / ([{H2}][{I2}])', '[{H2}][{I2}] / [HI]^2', '2[HI] / ([{H2}][{I2}])', '[HI] / ([{H2}][{I2}])'], 0),
+      shift('a) Raise the pressure', 1), shift('b) Raise [{H2}]', 2), shift('c) Lower [HI]', 2), shift('d) Raise the temperature', 0)],
+    steps: [
+      'Coefficients become powers: Qc = [HI]² ÷ ([{H2}][{I2}]).',
+      'There are 2 mol of gas on each side, so pressure has no effect.',
+      'More {H2} (reactant) shifts right. Removing HI (product) shifts right to replace it.',
+      'ΔH < 0 means heat is a product. Raising T shifts left.'] },
+  { slot: 9, pts: 6,
+    prompt: 'Consider the acid–base reaction<div class="eq">HCN(aq) + {Na2CO3(aq)} ⇌ NaCN(aq) + {NaHCO3(aq)}</div>',
+    parts: [ch('a) Balanced net ionic equation', [
+        'HCN(aq) + {CO3^2-(aq)} → {CN^-(aq)} + {HCO3^-(aq)}',
+        '{H^+(aq)} + {CN^-(aq)} + {CO3^2-(aq)} → {CN^-(aq)} + {HCO3^-(aq)}',
+        'HCN(aq) + {Na2CO3(aq)} → NaCN(aq) + {NaHCO3(aq)}',
+        '{CN^-(aq)} + {HCO3^-(aq)} → HCN(aq) + {CO3^2-(aq)}'], 0, { w: 2 }),
+      { type: 'pair', label: 'b) One conjugate acid–base pair', species: ['{HCO3^-}', 'HCN', '{CO3^2-}', '{CN^-}', '{Na^+}'], valid: [[1, 3], [0, 2]] }],
+    steps: [
+      'HCN is a weak acid, so it stays as a molecule even though it is a reactant. Split the soluble salts.',
+      'Cancel the spectator {2Na^+}: HCN + {CO3^2-} → {CN^-} + {HCO3^-}.',
+      'HCN gives {H^+} to {CO3^2-}. Pairs: HCN/{CN^-} and {HCO3^-}/{CO3^2-}.'] },
+  { slot: 10, pts: 6,
+    prompt: 'Is this reaction reactant-favored or product-favored?<div class="eq">HCN(aq) + {CO3^2-(aq)} ⇌ {CN^-(aq)} + {HCO3^-(aq)}</div><p class="data">Ka({H2CO3}) = 4.3×10⁻⁷, Ka({HCO3^-}) = 5.6×10⁻¹¹, Ka(HCN) = 4.9×10⁻¹⁰, Ka(HF) = 6.8×10⁻⁴</p>',
+    parts: [num(8.75, { label: 'K for the reaction', tol: 0.04, sf: 2, show: '8.8', traps: [
+        { v: 0.114, msg: 'You divided upside down. K = Ka(acid on the left, HCN) ÷ Ka(acid on the right, {HCO3^-}).' }] }),
+      ch('The reaction is', FAV, 1, { inline: true })],
+    steps: [
+      'Acid on the left: HCN, Ka = 4.9 × 10⁻¹⁰. Acid on the right: {HCO3^-}, Ka = 5.6 × 10⁻¹¹.',
+      'K = 4.9 × 10⁻¹⁰ ÷ 5.6 × 10⁻¹¹ = 8.8.',
+      'K > 1 and the weaker acid ({HCO3^-}) is on the right, so the reaction is product-favored. Ka({H2CO3}) and Ka(HF) are distractors.'] },
+  { slot: 11, pts: 8,
+    prompt: 'Rank each set from lowest to highest. Assume otherwise identical conditions.',
+    parts: [ord('a) Increasing pKa in water', ['{HS^-}', '{H2SO4}', '{HSO4^-}'], [1, 2, 0]),
+      ord('b) Increasing pKb', ['{OH^-}', '{NO3^-}', '{CH3COO^-}'], [0, 2, 1]),
+      ord('c) Increasing enthalpy of vaporization', ['{NH3(l)}', '{PH3(l)}', '{AsH3(l)}'], [1, 2, 0]),
+      ord('d) Increasing surface tension', ['{CH3CH2CH2OH(l)}', '{HOCH2CH2CH2OH(l)}', '{CH3CH2CH2CH3(l)}'], [2, 0, 1])],
+    steps: [
+      'a) {H2SO4} is a strong acid (lowest pKa). {HSO4^-} is fairly strong (pKa ≈ 1.9). {HS^-} is extremely weak. {H2SO4} < {HSO4^-} < {HS^-}.',
+      'b) {OH^-} is a strong base (lowest pKb). {CH3COO^-} is the base of weak acetic acid (pKb ≈ 9.3). {NO3^-} is the base of strong {HNO3}, so it barely acts as a base. {OH^-} < {CH3COO^-} < {NO3^-}.',
+      'c) {PH3} and {AsH3} have no H-bonding, so dispersion decides and it grows with size: {PH3} < {AsH3}. {NH3} H-bonds and is above both. {PH3} < {AsH3} < {NH3}.',
+      'd) Butane: dispersion only. 1-Propanol: one O–H. 1,3-Propanediol: two O–H, the most H-bonding. {CH3CH2CH2CH3} < {CH3CH2CH2OH} < {HOCH2CH2CH2OH}.'] },
+  { slot: 12, pts: 12,
+    prompt: 'Calculate the pH of each solution at 25 °C.',
+    parts: [pH(11.00, { label: 'a) 0.050 M sodium cyanide, NaCN ({CN^-} pKb = 4.69)', show: '11.00', traps: [{ v: 3.00, msg: '3.00 is the pOH. pH = 14.00 − 3.00.' }] }),
+      pH(11.90, { label: 'b) 0.0040 M {Ba(OH)2}, fully dissociated', show: '11.90', traps: [{ v: 11.60, msg: 'Each {Ba(OH)2} gives 2 OH⁻, so [OH⁻] = 2 × 0.0040 = 0.0080 M.' }, { v: 2.10, msg: '2.10 is the pOH. pH = 14.00 − 2.10.' }] })],
+    steps: [
+      'a) Cyanide is a weak base. Kb = 10^(−4.69) = 2.04 × 10⁻⁵. [OH⁻] = √(2.04 × 10⁻⁵ × 0.050) = 1.01 × 10⁻³ M, 2% of 0.050 M, so the shortcut holds.',
+      'pOH = −log(1.01 × 10⁻³) = 3.00, so pH = 14.00 − 3.00 = 11.00.',
+      'b) [OH⁻] = 2 × 0.0040 = 0.0080 M, so pOH = −log(0.0080) = 2.10.',
+      'pH = 14.00 − 2.10 = 11.90.'] }
+] }
+];
+
+/* ---------- text helpers ---------- */
+function chem(s) {
+  let out = '', i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (c === '^') {
+      let j = i + 1, t = '';
+      while (j < s.length && /[0-9+\-]/.test(s[j])) { t += s[j]; j++; }
+      out += '<sup>' + t.replace('-', '−') + '</sup>'; i = j; continue;
+    }
+    if (/[0-9]/.test(c) && i > 0 && /[A-Za-z)\]]/.test(s[i - 1])) {
+      let j = i, t = '';
+      while (j < s.length && /[0-9]/.test(s[j])) { t += s[j]; j++; }
+      out += '<sub>' + t + '</sub>'; i = j; continue;
+    }
+    out += c; i++;
+  }
+  return out;
+}
+const SUBS = '₀₁₂₃₄₅₆₇₈₉', SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+function chemPlain(s) {
+  let out = '', i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (c === '^') {
+      let j = i + 1;
+      while (j < s.length && /[0-9+\-]/.test(s[j])) {
+        const d = s[j];
+        out += d === '+' ? '⁺' : d === '-' ? '⁻' : SUPS[+d]; j++;
+      }
+      i = j; continue;
+    }
+    if (/[0-9]/.test(c) && i > 0 && /[A-Za-z)\]₀-₉]/.test(s[i - 1]) && !/[⁰-⁹]/.test(out.slice(-1))) {
+      out += SUBS[+c]; i++; continue;
+    }
+    out += c; i++;
+  }
+  return out;
+}
+const rich = s => String(s).replace(/\{([^}]+)\}/g, (m, x) => '<span class="f">' + chem(x) + '</span>').replace(/\^(\d+)/g, '<sup>$1</sup>');
+const plain = s => String(s).replace(/\{([^}]+)\}/g, (m, x) => chemPlain(x)).replace(/<[^>]+>/g, '');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pad2 = n => String(n).padStart(2, '0');
+const fmtTime = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + pad2(s % 60); };
+
+function coefText(c) {
+  const map = { 0.125: '⅛', 0.25: '¼', 0.5: '½', 1.5: '3/2', 2.5: '5/2', 3.5: '7/2' };
+  if (Math.abs(c - 1) < 1e-9) return '';
+  for (const k in map) if (Math.abs(c - +k) < 1e-9) return map[k] + ' ';
+  return String(c);
+}
+
+/* ---------- number parsing ---------- */
+function parseNum(str) {
+  if (str == null) return NaN;
+  let s = String(str).trim().replace(/[−–—]/g, '-').replace(/\s+/g, '').replace(/,/g, '');
+  if (!s) return NaN;
+  s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]/g, ch => ch === '⁻' ? '-' : String(SUPS.indexOf(ch)));
+  s = s.replace(/(×|x|X|\*)10\^?/, 'e').replace(/^10\^/, '1e').replace(/E/, 'e');
+  if (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/.test(s)) return parseFloat(s);
+  const fr = s.match(/^([-+]?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/);
+  if (fr) return +fr[1] / +fr[2];
+  return NaN;
+}
+/* Sig figs and decimal places of a typed answer, read from its mantissa ("1.18x10^-3" → 3 sf).
+   Trailing zeros without a decimal point are treated as not significant ("500" → 1 sf). */
+function figs(str) {
+  const m = String(str).trim().replace(/[−–—]/g, '-').replace(/[\s,]/g, '').replace(/^[-+]/, '').match(/^\d*\.?\d*/)[0];
+  const hasDot = m.includes('.');
+  let digits = m.replace('.', '').replace(/^0+/, '');
+  if (!hasDot) digits = digits.replace(/0+$/, '');
+  return { sf: Math.max(1, digits.length), dp: hasDot ? m.split('.')[1].length : 0 };
+}
+const listOr = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1] : String(a[0]);
+function precisionNote(p, str) {
+  const f = figs(str);
+  if (p.sf != null) {
+    const want = [].concat(p.sf);
+    if (!want.includes(f.sf)) return `Check your sig figs: you gave ${f.sf}, the data supports ${listOr(want)}.`;
+  }
+  if (p.dp != null) {
+    const want = [].concat(p.dp);
+    if (!want.includes(f.dp)) return p.atol != null
+      ? `Check your decimal places: a pH keeps as many decimal places as the data has sig figs, here ${listOr(want)}. You gave ${f.dp}.`
+      : `Check your decimal places: a sum keeps the fewest decimal places in the data, here ${listOr(want)}. You gave ${f.dp}.`;
+  }
+  return '';
+}
+function parseCoef(str) {
+  const s = String(str || '').trim();
+  if (!s) return 1;
+  const map = { '½': 0.5, '¼': 0.25, '⅛': 0.125 };
+  if (map[s] != null) return map[s];
+  return parseNum(s);
+}
+
+/* ---------- icons (pencil strokes) ---------- */
+const ICON = {
+  ok: (w = 2.2) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="pencil pencil--ok" stroke-width="${w}" d="M3.5 12.8c2.1 1.4 3.9 3.5 5.4 6.4C11.6 12.5 15.6 7.2 21 3.5"/></svg>`,
+  bad: (w = 2.2) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="pencil pencil--bad" stroke-width="${w}" d="M5 4.6c4.6 4.8 9.3 9.9 14.4 15.2M19.2 4.4C14.3 9 9.6 14.2 4.6 20"/></svg>`,
+  part: (w = 2.2) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="pencil" style="stroke:var(--pen)" stroke-width="${w}" d="M3 13.5c2.6-3.6 4.6-3.8 6.8-.4 2.2 3.4 4.4 3.3 6.6 0 1.6-2.4 3.2-2.8 4.6-1.6"/></svg>`,
+  info: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 10.5v6M12 7.2v.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  chev: `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+};
+
+/* ---------- figures ---------- */
+function plotSVG(f) {
+  const W = 520, H = 300, L = 78, Rm = 18, T = 18, B = 50;
+  const sx = x => L + (x - f.x.min) / (f.x.max - f.x.min) * (W - L - Rm);
+  const sy = y => T + (f.y.max - y) / (f.y.max - f.y.min) * (H - T - B);
+  const fmt = v => f.y.fmt === 'sci' ? (v === 0 ? '0.00E+00' : v.toExponential(2).toUpperCase().replace(/E([+-])(\d)$/, 'E$10$2'))
+    : f.y.fmt === 'f1' ? v.toFixed(1) : f.y.fmt === 'f3' ? v.toFixed(3) : String(Math.round(v));
+  let g = '';
+  f.y.ticks.forEach(t => { g += `<line x1="${L}" x2="${W - Rm}" y1="${sy(t)}" y2="${sy(t)}" stroke="var(--rule)" stroke-width="0.8"/><text x="${L - 8}" y="${sy(t) + 4}" font-size="11" text-anchor="end">${fmt(t).replace('-', '−')}</text>`; });
+  f.x.ticks.forEach(t => { g += `<line x1="${sx(t)}" x2="${sx(t)}" y1="${T}" y2="${H - B}" stroke="var(--rule)" stroke-width="0.5" stroke-dasharray="2 4"/><text x="${sx(t)}" y="${H - B + 18}" font-size="11" text-anchor="middle">${t}</text>`; });
+  const yRange = f.y.max - f.y.min;
+  const pts = f.xs.map((x, i) => [x, f.m * x + f.b + yRange * 0.006 * Math.sin(i * 2.17 + 0.6)]);
+  const x0 = f.xs[0], x1 = f.xs[f.xs.length - 1] + (f.x.max - f.x.min) * 0.04;
+  const line = `<line x1="${sx(x0)}" y1="${sy(f.m * x0 + f.b)}" x2="${sx(x1)}" y2="${sy(f.m * x1 + f.b)}" stroke="var(--pen)" stroke-width="1.6" stroke-dasharray="2 4" stroke-linecap="round"/>`;
+  const dots = pts.map(([x, y]) => `<circle cx="${sx(x)}" cy="${sy(y)}" r="4" fill="var(--ink)"/>`).join('');
+  const eqX = f.m > 0 ? L + 14 : W - Rm - 10, eqA = f.m > 0 ? 'start' : 'end';
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Plot of ${esc(plain('{' + f.y.label + '}'))} against ${esc(f.x.label)}">
+    <rect x="${L}" y="${T}" width="${W - L - Rm}" height="${H - T - B}" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="1"/>
+    ${g}${line}${dots}
+    <text x="${eqX}" y="${T + 22}" font-size="12.5" text-anchor="${eqA}" fill="var(--pen)" style="fill:var(--pen)">${esc(f.eq)}</text>
+    <text x="${(L + W - Rm) / 2}" y="${H - 10}" font-size="12" text-anchor="middle">${esc(f.x.label)}</text>
+    <text transform="translate(16 ${(T + H - B) / 2}) rotate(-90)" font-size="12" text-anchor="middle">${esc(chemPlain(f.y.label))}</text>
+  </svg>`;
+}
+function energySVG(lv) {
+  const W = 420, H = 270, top = 48, bot = 222;
+  const vals = Object.values(lv), mx = Math.max(...vals), mn = Math.min(...vals);
+  const y = e => top + (mx - e) / (mx - mn) * (bot - top);
+  const X = { R: 78, TS1: 150, I: 222, TS2: 296, P: 368 };
+  const seq = ['R', 'TS1', 'I', 'TS2', 'P'];
+  let d = `M44 ${y(lv.R)} L${X.R} ${y(lv.R)}`;
+  for (let i = 1; i < seq.length; i++) {
+    const a = seq[i - 1], b = seq[i], dx = (X[b] - X[a]) * 0.5;
+    d += ` C${X[a] + dx} ${y(lv[a])} ${X[b] - dx} ${y(lv[b])} ${X[b]} ${y(lv[b])}`;
+  }
+  d += ` L${X.P + 30} ${y(lv.P)}`;
+  const lab = (t, x, yy) => `<text x="${x}" y="${yy}" font-size="15" text-anchor="middle" style="font-family:var(--font-display);font-weight:600">${t}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Energy diagram with two transition states">
+    <path d="M24 ${bot + 30} V22" stroke="var(--ink)" stroke-width="1.4" fill="none"/>
+    <path d="M19 30 L24 20 L29 30" stroke="var(--ink)" stroke-width="1.4" fill="none" stroke-linejoin="round"/>
+    <text x="36" y="28" font-size="15" style="font-family:var(--font-body);font-style:italic">E</text>
+    <path d="${d}" stroke="var(--ink)" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${d}" stroke="var(--ink)" stroke-width="1" fill="none" opacity="0.35" transform="translate(0.8 0.9)"/>
+    ${lab('2A+B', X.R - 6, y(lv.R) + 26)}
+    ${lab('TS₁', X.TS1, y(lv.TS1) - 12)}
+    ${lab('B+C', X.I, y(lv.I) + 26)}
+    ${lab('TS₂', X.TS2, y(lv.TS2) - 12)}
+    ${lab('2D', X.P + 8, y(lv.P) + 26)}
+  </svg>`;
+}
+
+/* ---------- storage (per-viewer convenience only) ---------- */
+const STORE_KEY = 'exam3trainer.v1';
+/* Bump when exam ids are reassigned, so saved best scores don't attach to different papers. */
+const BANK = 2;
+function loadStore() {
+  try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); return { bank: BANK, best: s.bank === BANK ? s.best || {} : {}, weak: s.weak || {}, blind: !!s.blind }; }
+  catch (e) { return { bank: BANK, best: {}, weak: {}, blind: false }; }
+}
+function saveStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S.store)); } catch (e) { /* storage unavailable */ } }
+
+/* ---------- state ----------
+   blind: exam answers stay hidden until the whole paper is submitted (real-exam conditions).
+   done: the run is finished; the sheet then shows graded questions for review.
+   t0/t1: exam start and finish times for the clock. */
+const S = {
+  view: 'home', mode: 'exam', examId: null, idx: 0, queue: [], label: '',
+  drafts: {}, graded: {}, menu: null, formula: false, confirmReset: false, confirmSubmit: false,
+  blind: false, done: false, t0: 0, t1: 0,
+  store: loadStore()
+};
+/* A ref points into an exam or a topic-practice set; both share the same shape. */
+const examById = id => EXAMS.find(e => e.id === id) || DRILLS.find(e => e.id === id);
+const getQ = r => examById(r.e).questions.find(q => q.slot === r.s);
+const keyOf = r => r.e + ':' + r.s + (r.n != null ? ':' + r.n : '');
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function newDraft(q) {
+  return q.parts.map(p => {
+    if (p.type === 'num') return { sign: null, val: '' };
+    if (p.type === 'choice') return null;
+    if (p.type === 'order') return [null, null, null];
+    if (p.type === 'formation') return '';
+    if (p.type === 'exponents') return p.species.map(() => '');
+    if (p.type === 'pair') return { a: null, b: null };
+    return null;
+  });
+}
+const cur = () => S.queue[S.idx];
+/* Formation answers are typed as one reactant side ("2H2(g) + 1/8 S8(s) + 5/2 O2(g)"), so the page never
+   hints at which elements the product contains. Spaces are ignored and ₂-style subscripts are accepted.
+   Anything after an arrow is ignored, so typing the whole equation also works. */
+const splitTerms = s => String(s).split(/→|->|=/)[0].split('+').map(t => t.replace(/\s+/g, '')).filter(Boolean)
+  .map(t => { const m = t.match(/^(\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?|[½¼⅛])?(.*)$/); return { c: m[1] || '', f: normFormula(m[2]) }; });
+const normFormula = s => String(s).replace(/\s+/g, '').replace(/[₀-₉]/g, c => SUBS.indexOf(c))
+  .replace(/[⁰-⁹¹²³]/g, c => SUPS.indexOf(c)).replace(/⁺/g, '+').replace(/⁻/g, '-')
+  .replace(/\((s|l|g|aq)\)$/i, (m, x) => '(' + x.toLowerCase() + ')');
+function draftFor(r) { const k = keyOf(r); if (!S.drafts[k]) S.drafts[k] = newDraft(getQ(r)); return S.drafts[k]; }
+/* True once any part of the question has an entry, so the progress ticks can show what is left. */
+function answered(r) {
+  const d = S.drafts[keyOf(r)];
+  return !!d && getQ(r).parts.some((p, i) => {
+    const x = d[i];
+    if (p.type === 'num') return String(x.val).trim() !== '';
+    if (p.type === 'choice') return x != null;
+    if (p.type === 'order') return x.some(v => v != null);
+    if (p.type === 'formation') return String(x).trim() !== '';
+    if (p.type === 'exponents') return x.some(v => v !== '');
+    if (p.type === 'pair') return x.a != null || x.b != null;
+    return false;
+  });
+}
+
+/* ---------- grading ---------- */
+function near(v, target, p) {
+  if (p.atol != null) return Math.abs(v - target) <= p.atol;
+  return Math.abs(v - target) <= Math.abs(target) * 0.025;
+}
+function gradeNum(p, d, q) {
+  const raw = parseNum(d.val);
+  if (isNaN(raw)) return { ok: false, score: 0, your: d.val ? esc(d.val) : '—', msg: d.val ? 'That is not a number I can read. Try a form like 1.18e-3 or 1.18x10^-3.' : 'No answer entered.' };
+  let v = raw, signNote = '';
+  if (p.signed) {
+    let sign = d.sign;
+    if (raw < 0) sign = '-';
+    if (!sign) return { ok: false, score: 0.5 * (Math.abs(Math.abs(raw) - Math.abs(p.answer)) <= Math.abs(p.answer) * p.tol ? 1 : 0), your: esc(d.val), msg: 'Pick a sign. The exam grades the sign and the magnitude separately.' };
+    v = (sign === '-' ? -1 : 1) * Math.abs(raw);
+  }
+  const your = (p.signed ? (v < 0 ? '−' : '+') : '') + esc(String(Math.abs(raw)).replace(/^-/, ''));
+  const tolOk = p.atol != null ? Math.abs(v - p.answer) <= p.atol : Math.abs(v - p.answer) <= Math.abs(p.answer) * p.tol;
+  if (tolOk) return { ok: true, score: 1, your: p.signed ? your : esc(d.val), msg: '', note: precisionNote(p, d.val) };
+  const yourShow = p.signed ? your : esc(d.val);
+  if (p.signed && Math.abs(Math.abs(v) - Math.abs(p.answer)) <= Math.abs(p.answer) * p.tol) {
+    const why = q.slot === 3 ? 'ΔH°rxn = products − reactants. Flipping the order flips the sign.' : 'The magnitude is right but the sign is not. Is heat released (−) or absorbed (+)? The sign of ΔH°rxn carries over.';
+    return { ok: false, score: 0.5, your: yourShow, msg: why };
+  }
+  for (const t of p.traps || []) {
+    if (near(Math.abs(v), Math.abs(t.v), p)) return { ok: false, score: 0, your: yourShow, msg: t.msg };
+  }
+  const ratio = v / p.answer;
+  if (p.atol == null && ratio > 0 && (Math.abs(ratio - 1000) < 30 || Math.abs(ratio - 0.001) < 0.00003))
+    return { ok: false, score: 0, your: yourShow, msg: 'You are off by a factor of 1000. Check J vs kJ, or mL vs L.' };
+  return { ok: false, score: 0, your: yourShow, msg: '' };
+}
+function gradePart(p, d, q) {
+  if (p.type === 'num') return gradeNum(p, d, q);
+  if (p.type === 'choice') {
+    const ok = d === p.answer;
+    return { ok, score: ok ? 1 : 0, your: d == null ? '—' : rich(p.options[d]), msg: d == null ? 'No answer chosen.' : '' };
+  }
+  if (p.type === 'order') {
+    const ok = d.every((x, i) => x === p.answer[i]);
+    const your = d.some(x => x == null) ? 'incomplete' : d.map(i => rich(p.items[i])).join(' &lt; ');
+    const dup = new Set(d.filter(x => x != null)).size < d.filter(x => x != null).length;
+    return { ok, score: ok ? 1 : 0, your, msg: dup ? 'You used the same item twice.' : '' };
+  }
+  if (p.type === 'formation') {
+    const want = p.rows.map(r => normFormula(plain(r.options[r.answer])));
+    const used = new Set();
+    let right = 0, extra = 0, wrongCoef = false;
+    splitTerms(d).forEach(t => {
+      const ri = want.indexOf(t.f);
+      if (ri < 0 || used.has(ri)) { extra++; return; }
+      used.add(ri);
+      if (Math.abs(parseCoef(t.c) - p.rows[ri].coef) < 1e-6) right++; else wrongCoef = true;
+    });
+    const missing = used.size < p.rows.length;
+    const ok = right === p.rows.length && extra === 0;
+    const msg = ok ? '' : [missing ? 'At least one element is missing or not in its standard state.' : '', extra ? 'At least one reactant does not belong: use each element once, in its standard state.' : '', wrongCoef ? 'At least one coefficient is off: the coefficients must make exactly 1 mol of product.' : ''].filter(Boolean).join(' ');
+    return { ok, score: Math.max(0, right - extra) / p.rows.length, your: String(d).trim() ? esc(d) : '—', msg };
+  }
+  if (p.type === 'exponents') {
+    const vals = d.map(x => parseNum(x));
+    const ok = vals.every((v, i) => v === p.answer[i]);
+    return { ok, score: ok ? 1 : 0, your: 'rate = k' + p.species.map((s, i) => rich('{' + s + '}') + '<sup>' + (d[i] === '' ? '?' : esc(d[i])) + '</sup>').join(''), msg: ok ? '' : 'The exponents are the stated orders, not the coefficients in the equation.' };
+  }
+  if (p.type === 'pair') {
+    const ok = p.valid.some(([a, b]) => a === d.a && b === d.b);
+    const flipped = !ok && p.valid.some(([a, b]) => a === d.b && b === d.a);
+    return { ok, score: ok ? 1 : 0, your: (d.a == null ? '—' : rich(p.species[d.a])) + ' / ' + (d.b == null ? '—' : rich(p.species[d.b])),
+      msg: flipped ? 'You have the pair reversed. The acid has one more H⁺ than its conjugate base.' : '' };
+  }
+  return { ok: false, score: 0, your: '', msg: '' };
+}
+function correctText(p) {
+  if (p.type === 'num') return p.show;
+  if (p.type === 'choice') return rich(p.options[p.answer]);
+  if (p.type === 'order') return p.answer.map(i => rich(p.items[i])).join(' &lt; ');
+  if (p.type === 'formation') return p.rows.map(r => coefText(r.coef) + rich(r.options[r.answer])).join(' + ') + ' → ' + rich(p.product);
+  if (p.type === 'exponents') return 'rate = k' + p.species.map((s, i) => p.answer[i] === 0 ? '' : rich('{' + s + '}') + (p.answer[i] === 1 ? '' : '<sup>' + p.answer[i] + '</sup>')).join('');
+  if (p.type === 'pair') return p.valid.map(([a, b]) => rich(p.species[a]) + ' / ' + rich(p.species[b])).join(' or ');
+  return '';
+}
+function gradeQ(q, draft) {
+  const parts = q.parts.map((p, i) => gradePart(p, draft[i], q));
+  const wsum = q.parts.reduce((a, p) => a + (p.w || 1), 0);
+  const frac = q.parts.reduce((a, p, i) => a + (p.w || 1) * parts[i].score, 0) / wsum;
+  const pts = Math.round(q.pts * frac * 2) / 2;
+  return { parts, pts, max: q.pts, allOk: parts.every(x => x.ok) };
+}
+
+/* ---------- part renderers ---------- */
+function partState(res, i) { if (!res) return ''; return res.parts[i].ok ? ' is-right' : ' is-wrong'; }
+function renderPart(q, p, i, d, res, base) {
+  const lock = res ? ' disabled' : '';
+  const id = `${base}-p${i}`;
+  const label = p.label ? `<div class="part__label" id="${id}-l">${rich(p.label)}</div>` : '';
+  if (p.type === 'num') {
+    const signs = p.signed ? `<div class="choice" role="radiogroup" aria-label="Sign">${['+', '-'].map(sg => `<button type="button" class="choice__opt mono" role="radio" aria-checked="${d.sign === sg}" data-act="sign" data-pi="${i}" data-v="${sg}"${lock}>${sg === '-' ? '−' : '+'}</button>`).join('')}</div>` : '';
+    return `<div class="part${partState(res, i)}">${label}<div class="row">${signs}<input class="input input--num" id="${id}" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="${p.signed ? 'magnitude' : 'value'}" aria-labelledby="${id}-l" data-in="num" data-pi="${i}" value="${esc(d.val)}"${lock}>${p.unit ? `<span class="unit">${p.unit}</span>` : ''}</div></div>`;
+  }
+  if (p.type === 'choice') {
+    const opts = p.options.map((o, oi) => {
+      let cls = '';
+      if (res) { if (oi === p.answer) cls = ' is-right'; else if (oi === d) cls = ' is-wrong'; }
+      return `<button type="button" class="choice__opt${cls}" role="radio" aria-checked="${d === oi}" data-act="choose" data-pi="${i}" data-v="${oi}"${lock}>${rich(o)}</button>`;
+    }).join('');
+    return `<div class="part">${label}<div class="choice${p.inline ? '' : ' choice--stack'}" role="radiogroup" aria-labelledby="${id}-l">${opts}</div></div>`;
+  }
+  if (p.type === 'order') {
+    const sel = pos => `<select class="select" id="${id}-o${pos}" aria-label="${pos === 0 ? 'Lowest' : pos === 1 ? 'Middle' : 'Highest'}" data-in="ord" data-pi="${i}" data-pos="${pos}"${lock}><option value="">${pos === 0 ? 'lowest' : pos === 1 ? 'middle' : 'highest'}</option>${p.items.map((it, ii) => `<option value="${ii}"${d[pos] === ii ? ' selected' : ''}>${esc(plain(it))}</option>`).join('')}</select>`;
+    return `<div class="part${partState(res, i)}">${label}<div class="ranking">${sel(0)}<span class="lt">&lt;</span>${sel(1)}<span class="lt">&lt;</span>${sel(2)}</div></div>`;
+  }
+  if (p.type === 'formation') {
+    const input = `<input class="input input--rx" id="${id}" aria-label="Reactants, with coefficients and phases" autocomplete="off" autocapitalize="off" spellcheck="false" data-in="rx" data-pi="${i}" value="${esc(d)}"${lock}>`;
+    return `<div class="part formation${partState(res, i)}">${label}<div class="formation__line">${input}<span>→ ${rich(p.product)}</span></div><p class="muted" style="font-size:var(--t-sm)">Write each reactant as coefficient, formula, phase, joined with +. Example: <span class="mono">3 X2(g) + 1/4 Y4(s)</span>. Type subscripts as plain numbers. Phases are (s), (l), (g) or (aq). Use fractions or decimals; leave out a coefficient of 1. Spaces don't matter.</p></div>`;
+  }
+  if (p.type === 'exponents') {
+    const terms = p.species.map((s, si) => `<span class="ratelaw__term">${rich('{' + s + '}')}<input class="input" id="${id}-e${si}" aria-label="Order in ${esc(plain('{' + s + '}'))}" inputmode="numeric" autocomplete="off" data-in="exp" data-pi="${i}" data-si="${si}" value="${esc(d[si])}"${lock}></span>`).join('');
+    return `<div class="part${partState(res, i)}">${label.replace('rate = k', '')}<div class="ratelaw"><span>rate = k</span>${terms}</div></div>`;
+  }
+  if (p.type === 'pair') {
+    const sel = (k, txt) => `<select class="select" id="${id}-${k}" aria-label="${txt}" data-in="pair" data-pi="${i}" data-k="${k}"${lock}><option value="">${txt}</option>${p.species.map((s, si) => `<option value="${si}"${d[k] === si ? ' selected' : ''}>${esc(plain(s))}</option>`).join('')}</select>`;
+    return `<div class="part${partState(res, i)}">${label}<div class="row">${sel('a', 'acid')}<span class="muted">and its conjugate base</span>${sel('b', 'base')}</div></div>`;
+  }
+  return '';
+}
+
+/* ---------- screen renderers ---------- */
+function topbar() {
+  const onSheet = S.view === 'sheet';
+  const sheetActions = onSheet ? `<button type="button" class="btn btn--ghost btn--sm" data-act="restart">Restart</button>
+      <button type="button" class="btn btn--secondary btn--sm" data-act="home">Exit ${S.mode === 'exam' ? 'exam' : 'practice'}</button>` : '';
+  return `<header class="topbar">
+    <button type="button" class="brand" data-act="home"><span class="brand__title">Chemiterp</span><span class="brand__mark">CHEM 135 · Exam 3</span></button>
+    ${S.view === 'home' ? `<div class="row"><span class="eyebrow" id="when-l">Exam answers</span><div class="choice" role="radiogroup" aria-labelledby="when-l">${[[false, 'After each question'], [true, 'At the end']].map(([b, txt]) =>
+        `<button type="button" class="choice__opt btn--sm" style="font-size:var(--t-sm);padding-block:var(--s1)" role="radio" aria-checked="${S.store.blind === b}" data-act="blind" data-v="${b ? 1 : 0}">${txt}</button>`).join('')}</div></div>` : '<div></div>'}
+    <div class="topbar__actions">
+      <button type="button" class="btn btn--ghost btn--sm" data-act="formula" aria-expanded="${S.formula}">${S.formula ? 'Hide' : 'Show'} formula sheet</button>
+      ${sheetActions}
+    </div>
+  </header>${S.formula ? formulaSheet() : ''}`;
+}
+function formulaSheet() {
+  return `<section class="card drawer formula" aria-label="Formula sheet"><h3>Constants and formulas</h3><dl>
+    <dt>Gas constant</dt><dd><i>R</i> = 0.082057 L·atm/(mol·K)<br><i>R</i> = 8.3144 J/(mol·K)</dd>
+    <dt>Avogadro's number</dt><dd><i>N</i><sub>A</sub> = 6.0221 × 10<sup>23</sup> mol<sup>−1</sup></dd>
+    <dt>Standard enthalpy</dt><dd>ΔH°<sub>rxn</sub> = ΣΔH°<sub>f</sub>(products) − ΣΔH°<sub>f</sub>(reactants)</dd>
+    <dt>Ideal gas, Dalton</dt><dd><i>PV</i> = <i>nRT</i><br><i>P</i><sub>total</sub> = <i>P</i><sub>A</sub> + <i>P</i><sub>B</sub> + …<br><i>T</i><sub>K</sub> = <i>T</i><sub>°C</sub> + 273.15</dd>
+    <dt>Clausius–Clapeyron</dt><dd>ln <i>P</i> = <i>b</i> − <span class="frac"><span>ΔH<sub>vap</sub></span><span><i>RT</i></span></span></dd>
+    <dt>Rate laws</dt><dd>for <i>a</i>A → products, rate = −<span class="frac"><span>1</span><span><i>a</i></span></span><span class="frac"><span>d[A]</span><span>d<i>t</i></span></span></dd>
+    <dt>0th order</dt><dd>rate = <i>k</i><br>[A] = [A]<sub>0</sub> − <i>akt</i><br><i>t</i><sub>½</sub> = <span class="frac"><span>[A]<sub>0</sub></span><span>2<i>ak</i></span></span></dd>
+    <dt>1st order</dt><dd>rate = <i>k</i>[A]<br>ln<span class="frac"><span>[A]</span><span>[A]<sub>0</sub></span></span> = −<i>akt</i><br><i>t</i><sub>½</sub> = <span class="frac"><span>ln 2</span><span><i>ak</i></span></span></dd>
+    <dt>2nd order</dt><dd>rate = <i>k</i>[A]<sup>2</sup><br><span class="frac"><span>1</span><span>[A]</span></span> − <span class="frac"><span>1</span><span>[A]<sub>0</sub></span></span> = <i>akt</i><br><i>t</i><sub>½</sub> = <span class="frac"><span>1</span><span>[A]<sub>0</sub><i>ak</i></span></span></dd>
+    <dt>Arrhenius</dt><dd><i>k</i> = <i>A</i>·e<sup>−<i>E</i><sub>a</sub>/<i>RT</i></sup></dd>
+    <dt>pH</dt><dd>pH = −log[H<sup>+</sup>]<br>pOH = −log[OH<sup>−</sup>]<br>pH + pOH = 14.00 (25 °C)</dd>
+  </dl></section>`;
+}
+function homeView() {
+  const firstOpen = EXAMS.find(e => S.store.best[e.id] == null) || EXAMS[0];
+  const papers = EXAMS.map(e => {
+    const best = S.store.best[e.id];
+    return `<div class="paper">
+      <div class="paper__code">${e.code}</div>
+      <div class="paper__meta"><span class="paper__title">${e.title}</span><span class="muted" style="font-size:var(--t-sm)">${e.note} · 12 questions · 100 pts</span></div>
+      <div class="paper__right">${best == null ? '<span class="badge">Not taken</span>' : `<span class="badge ${best >= 80 ? 'badge--ok' : best >= 60 ? 'badge--pen' : 'badge--bad'}">Best ${best}/100</span>`}
+        <button type="button" class="btn ${e === firstOpen ? 'btn--primary' : 'btn--secondary'} btn--sm" data-act="start" data-v="${e.id}">${best == null ? 'Start' : 'Retake'}</button></div>
+    </div>`;
+  }).join('');
+  const weak = Object.entries(S.store.weak).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  const weakBlock = weak.length ? `<div class="weak">${weak.map(([s, n]) => `<button type="button" class="weak__row" data-act="practice-topic" data-v="${s}"><span>${SKILLS[s].name}</span><span class="badge badge--bad">${n} miss${n > 1 ? 'es' : ''}</span></button>`).join('')}</div>
+      <button type="button" class="btn btn--secondary" data-act="practice-weak">Drill all</button>`
+    : `<p class="muted" style="font-size:var(--t-sm)">Nothing yet. Topics you miss show up here. Click one to practice it.</p>`;
+  const topicMenu = `<div class="card"><div style="display:grid;gap:var(--s4)"><h2 style="font-size:var(--t-xl)">Practice a topic</h2><div class="weak weak--cols">
+      ${Object.entries(SKILLS).map(([s, k]) => `<button type="button" class="weak__row" data-act="practice-topic" data-v="${s}"><span>${k.name}</span><span class="mono muted">Q${s}</span></button>`).join('')}</div>
+      ${S.confirmReset ? `<button type="button" class="btn btn--danger btn--sm" style="justify-self:start" data-act="reset">Click again to erase scores</button>` : `<button type="button" class="btn btn--ghost btn--sm" style="justify-self:start" data-act="reset-ask">Reset saved scores</button>`}
+    </div></div>`;
+  return `${topbar()}<main class="home">
+    <section class="main-col">
+      <div class="papers">${papers}</div>
+      ${topicMenu}
+    </section>
+    <aside class="side">
+      <div class="card"><div style="display:grid;gap:var(--s4)"><h2 style="font-size:var(--t-xl)">Need more work</h2>${weakBlock}</div></div>
+    </aside>
+  </main>`;
+}
+function sheetView() {
+  const r = cur(), q = getQ(r), d = draftFor(r), res = S.graded[keyOf(r)];
+  const total = S.queue.length, base = 'q' + keyOf(r).replace(/:/g, '-');
+  const ticks = S.queue.map((x, i) => {
+    const g = S.graded[keyOf(x)];
+    const state = g ? (g.allOk ? 'tick--ok' : g.pts > 0 ? 'tick--part' : 'tick--bad') : answered(x) ? 'tick--done' : '';
+    const said = g ? (g.allOk ? ', right' : g.pts > 0 ? ', partly right' : ', wrong') : answered(x) ? ', answered' : '';
+    return `<button type="button" class="tick ${state}${i === S.idx ? ' is-now' : ''}" data-act="goto" data-v="${i}" aria-label="Go to problem ${i + 1}${said}"${i === S.idx ? ' aria-current="step"' : ''}></button>`;
+  }).join('');
+  const clock = S.mode === 'exam' ? ` · <span class="mono" data-clock>${fmtTime((S.t1 || Date.now()) - S.t0)}</span>` : '';
+  const head = `<header class="sheet__head">
+      <div class="sheet__num"><span aria-hidden="true">${pad2(q.slot)}</span><small>Question ${q.slot} · ${SKILLS[q.slot].name}</small></div>
+      <div class="sheet__meta">${S.mode === 'exam' ? 'Exam' : 'Practice'} ${examById(r.e).code} · ${q.pts} pts · <span class="mono">${S.idx + 1} / ${total}</span>${clock}</div>
+    </header><nav class="ticks" aria-label="Problems">${ticks}</nav>`;
+  const data = q.data ? `<div class="table-wrap"><table class="datatable"><thead><tr><th>Formula</th><th>ΔH°f, kJ/mol</th></tr></thead><tbody>${q.data.map(([f, v]) => `<tr><td>${rich(f)}</td><td class="mono">${v}</td></tr>`).join('')}</tbody></table></div>` : '';
+  const fig = q.figure ? `<div class="figure">${q.figure.kind === 'plot' ? plotSVG(q.figure) : energySVG(q.figure.levels)}</div>` : '';
+  const parts = q.parts.map((p, i) => renderPart(q, p, i, d[i], res, base)).join('');
+  const nav = (cls) => `${S.idx > 0 ? `<button type="button" class="btn btn--secondary" data-act="goto" data-v="${S.idx - 1}">Previous</button>` : ''}${S.idx < total - 1 ? `<button type="button" class="btn ${cls}" data-act="goto" data-v="${S.idx + 1}">Next</button>` : ''}`;
+  let actions;
+  if (S.done) {
+    actions = `${nav('btn--secondary')}<button type="button" class="btn btn--primary" data-act="summary">Back to ${S.mode === 'exam' ? 'results' : 'summary'}</button>`;
+  } else if (S.blind) {
+    const left = S.queue.filter(x => !answered(x)).length;
+    const submit = S.confirmSubmit
+      ? `<button type="button" class="btn btn--danger" data-act="submit">${left} unanswered. Click again to submit</button>`
+      : `<button type="button" class="btn ${left ? 'btn--ghost' : 'btn--primary'}" data-act="submit-ask">Submit exam</button>`;
+    actions = `${nav(left ? 'btn--primary' : 'btn--secondary')}${submit}`;
+  } else if (res) {
+    const more = S.queue.some(x => !S.graded[keyOf(x)]);
+    actions = `<button type="button" class="btn btn--primary" data-act="next">${!more ? (S.mode === 'exam' ? 'See results' : 'Finish practice') : (S.mode === 'exam' ? 'Next question' : 'Next problem')}</button>`;
+  } else {
+    actions = `<button type="button" class="btn btn--primary" data-act="check">Check answer</button>`;
+  }
+  actions = `<div class="actions">${actions}</div>`;
+  return `${topbar()}<main>
+    <article class="sheet">
+      ${head}
+      <div class="sheet__body">
+        <div class="prompt">${rich(q.prompt)}</div>${data}${fig}
+        <form class="parts" data-form="sheet" novalidate>${parts}</form>
+        ${actions}
+        ${res ? feedbackView(q, res) : ''}
+      </div>
+    </article></main>`;
+}
+function feedbackView(q, res) {
+  const icon = res.allOk ? ICON.ok(2.6) : res.pts > 0 ? ICON.part(2.6) : ICON.bad(2.6);
+  const head = res.allOk ? 'Correct.' : res.pts > 0 ? 'Partly right.' : 'Not this time.';
+  const rows = q.parts.map((p, i) => {
+    const pr = res.parts[i];
+    const ic = pr.ok ? ICON.ok() : pr.score > 0 ? ICON.part() : ICON.bad();
+    const lbl = p.label ? rich(p.label).replace(/:$/, '') : 'Answer';
+    const detail = pr.ok ? `<span class="rp__msg">${lbl}: ${correctText(p)}${pr.note ? ' ' + rich(pr.note) : ''}</span>`
+      : `<span class="rp__msg"><strong>${lbl}.</strong> You: ${pr.your}. Correct: <strong>${correctText(p)}</strong>.${pr.msg ? ' ' + rich(pr.msg) : ''}</span>`;
+    return `<div class="rp">${ic}${detail}</div>`;
+  }).join('');
+  const steps = q.steps.map(s => `<li>${rich(s)}</li>`).join('');
+  const rules = SKILLS[q.slot].rules.map(s => `<li><span>${rich(s)}</span></li>`).join('');
+  return `<section class="feedback" aria-live="polite">
+    <div class="verdict">${icon}<div><h2>${head}</h2><span class="mono">${res.pts} / ${res.max} pts</span></div></div>
+    <div class="results-parts">${rows}</div>
+    <details class="work"${res.allOk ? '' : ' open'}><summary><h3>How to work it</h3></summary><ol>${steps}</ol></details>
+    <div class="rules"><h3>Rules to remember</h3><ul>${rules}</ul></div>
+    ${!res.allOk && S.mode === 'exam' && !S.done ? `<div class="notice notice--bad">${ICON.info}<span>Added to Need more work. After the exam you can drill this question type from the other four papers.</span></div>` : ''}
+  </section>`;
+}
+const SCORE_RING = `<svg viewBox="0 0 220 130" aria-hidden="true"><path class="pencil pencil--bad" stroke-width="2.6" d="M38 100C12 76 20 34 74 18c56-16 122-6 134 34 12 42-34 66-98 68-48 2-82-12-92-36-8-20 6-40 30-52"/></svg>`;
+/* One row per finished question, in paper order. */
+const sessionRows = () => S.queue.map((r, i) => ({ i, r, q: getQ(r), g: S.graded[keyOf(r)] })).filter(x => x.g);
+const mark = g => g.allOk ? ICON.ok() : g.pts > 0 ? ICON.part() : ICON.bad();
+const reviewBtn = i => `<button type="button" class="btn btn--ghost btn--sm" data-act="review" data-v="${i}">Review</button>`;
+function resultsView() {
+  const e = examById(S.examId), done = sessionRows();
+  const total = done.reduce((a, x) => a + x.g.pts, 0);
+  const missed = done.filter(x => !x.g.allOk);
+  const rows = done.map(x => `<tr><td class="mono">${pad2(x.q.slot)}</td><td>${SKILLS[x.q.slot].name}</td><td class="mono">${x.g.pts} / ${x.g.max}</td><td>${mark(x.g)}</td><td>${reviewBtn(x.i)}</td></tr>`).join('');
+  return `${topbar()}<main style="display:grid;gap:var(--s6);max-width:820px">
+    <div class="score"><div class="score__fig">${SCORE_RING}<div style="text-align:center"><strong>${total}</strong><br><span>/ 100</span></div></div>
+      <div style="display:grid;gap:var(--s3)"><span class="eyebrow">Exam ${e.code} · ${e.title} · ${fmtTime(S.t1 - S.t0)}</span>
+        <h1 style="font-size:var(--t-2xl)">${missed.length ? `${12 - missed.length} of 12 fully right` : 'All 12 fully right'}</h1>
+        <div class="actions">${missed.length ? `<button type="button" class="btn btn--primary" data-act="practice-missed">Practice the ${missed.length} type${missed.length > 1 ? 's' : ''} you missed</button>` : ''}
+          <button type="button" class="btn ${missed.length ? 'btn--secondary' : 'btn--primary'}" data-act="restart">Retake ${e.code}</button>
+          <button type="button" class="btn btn--ghost" data-act="home">All exams</button></div></div></div>
+    <div class="table-wrap"><table class="tally"><thead><tr><th>Q</th><th>Topic</th><th>Points</th><th>Mark</th><th><span class="sr-only">Review</span></th></tr></thead><tbody>${rows}</tbody></table></div>
+  </main>`;
+}
+function practiceDoneView() {
+  const done = sessionRows(), right = done.filter(x => x.g.allOk).length;
+  const rows = done.map(x => `<tr><td class="mono">${examById(x.r.e).code}·${pad2(x.q.slot)}</td><td>${SKILLS[x.q.slot].name}</td><td>${mark(x.g)}</td><td>${reviewBtn(x.i)}</td></tr>`).join('');
+  const weakLeft = Object.values(S.store.weak).some(n => n > 0);
+  return `${topbar()}<main style="display:grid;gap:var(--s6);max-width:820px">
+    <div style="display:grid;gap:var(--s3)"><span class="eyebrow">Practice · ${esc(S.label)}</span>
+      <h1 style="font-size:var(--t-2xl)">${right} of ${done.length} fully right</h1>
+      <div class="actions">${weakLeft ? `<button type="button" class="btn btn--primary" data-act="practice-weak">Drill Need more work again</button>` : ''}
+        <button type="button" class="btn ${weakLeft ? 'btn--ghost' : 'btn--primary'}" data-act="home">All exams</button></div></div>
+    <div class="table-wrap"><table class="tally"><thead><tr><th>Sheet</th><th>Topic</th><th>Mark</th><th><span class="sr-only">Review</span></th></tr></thead><tbody>${rows}</tbody></table></div>
+  </main>`;
+}
+
+/* ---------- flow ---------- */
+const root = document.getElementById('app');
+function render() {
+  root.innerHTML = S.view === 'home' ? homeView() : S.view === 'sheet' ? sheetView() : S.view === 'results' ? resultsView() : practiceDoneView();
+}
+function go(view, scrollTop = true) { S.view = view; S.menu = null; S.confirmReset = false; S.confirmSubmit = false; render(); if (scrollTop) window.scrollTo(0, 0); }
+function startExam(id) {
+  S.mode = 'exam'; S.examId = id; S.idx = 0; S.label = '';
+  S.blind = S.store.blind; S.done = false; S.t0 = Date.now(); S.t1 = 0;
+  S.queue = examById(id).questions.map(q => ({ e: id, s: q.slot }));
+  S.queue.forEach(r => { delete S.drafts[keyOf(r)]; delete S.graded[keyOf(r)]; });
+  go('sheet');
+}
+let practiceRun = Date.now();
+function startPractice(slotLists, label) {
+  practiceRun++;
+  const lanes = slotLists.map(refs => shuffle(refs));
+  const q = [];
+  while (lanes.some(l => l.length)) lanes.forEach(l => { if (l.length) q.push(l.shift()); });
+  S.mode = 'practice'; S.idx = 0; S.label = label; S.blind = false; S.done = false;
+  S.queue = q.slice(0, 20).map(r => ({ ...r, n: practiceRun }));
+  go('sheet');
+}
+function restart() {
+  if (S.mode === 'exam') { startExam(S.examId); return; }
+  S.queue.forEach(r => { delete S.drafts[keyOf(r)]; delete S.graded[keyOf(r)]; });
+  S.idx = 0; S.done = false; go('sheet');
+}
+/* Practice draws only from DRILLS, so it never repeats an exam question. */
+const refsFor = slot => DRILLS.map(d => ({ e: d.id, s: +slot }));
+function grade(r) {
+  const q = getQ(r), res = gradeQ(q, draftFor(r));
+  S.graded[keyOf(r)] = res;
+  const w = S.store.weak;
+  if (!res.allOk) w[q.slot] = (w[q.slot] || 0) + 1; else if (w[q.slot]) w[q.slot] = Math.max(0, w[q.slot] - 1);
+}
+function check() {
+  grade(cur());
+  saveStore();
+  render();
+  const fb = root.querySelector('.feedback');
+  if (fb) fb.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+}
+function submit() {
+  S.queue.forEach(r => { if (!S.graded[keyOf(r)]) grade(r); });
+  finish();
+}
+/* Feedback mode: go to the next unchecked problem (wrapping), or finish when none is left. */
+function next() {
+  const n = S.queue.length;
+  for (let k = 1; k < n; k++) {
+    const i = (S.idx + k) % n;
+    if (!S.graded[keyOf(S.queue[i])]) { S.idx = i; go('sheet'); return; }
+  }
+  finish();
+}
+function finish() {
+  S.done = true;
+  if (S.mode === 'exam') {
+    S.t1 = Date.now();
+    const total = sessionRows().reduce((a, x) => a + x.g.pts, 0);
+    const prev = S.store.best[S.examId];
+    if (prev == null || total > prev) S.store.best[S.examId] = total;
+    saveStore(); go('results');
+  } else { saveStore(); go('practiceDone'); }
+}
+setInterval(() => {
+  const el = S.view === 'sheet' && !S.done && root.querySelector('[data-clock]');
+  if (el) el.textContent = fmtTime(Date.now() - S.t0);
+}, 1000);
+
+/* ---------- events ---------- */
+root.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-act]');
+  if (!t) { if (S.menu && !ev.target.closest('.menu__panel')) { S.menu = null; S.confirmReset = false; render(); } return; }
+  const act = t.dataset.act, v = t.dataset.v;
+  if (act !== 'menu' && act !== 'reset-ask' && S.menu && !t.closest('.menu__panel')) { S.menu = null; S.confirmReset = false; }
+  switch (act) {
+    case 'home': go('home'); break;
+    case 'start': startExam(v); break;
+    case 'restart': restart(); break;
+    case 'menu': S.menu = S.menu === v ? null : v; S.confirmReset = false; render(); break;
+    case 'formula': S.formula = !S.formula; render(); break;
+    case 'choose': { const d = draftFor(cur()); d[+t.dataset.pi] = +v; render(); break; }
+    case 'sign': { const d = draftFor(cur()); d[+t.dataset.pi].sign = v; render(); break; }
+    case 'check': check(); break;
+    case 'next': next(); break;
+    case 'goto': case 'review': S.idx = +v; go('sheet'); break;
+    case 'summary': go(S.mode === 'exam' ? 'results' : 'practiceDone'); break;
+    case 'submit-ask': if (S.queue.every(answered)) submit(); else { S.confirmSubmit = true; render(); } break;
+    case 'submit': submit(); break;
+    case 'blind': S.store.blind = v === '1'; saveStore(); render(); break;
+    case 'practice-missed': {
+      const slots = [...new Set(sessionRows().filter(x => !x.g.allOk).map(x => x.q.slot))];
+      startPractice(slots.map(s => refsFor(s)), 'Missed on ' + examById(S.examId).code); break;
+    }
+    case 'practice-weak': {
+      const slots = Object.entries(S.store.weak).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([s]) => +s);
+      if (slots.length) startPractice(slots.map(s => refsFor(s)), 'Need more work'); else go('home');
+      break;
+    }
+    case 'practice-topic': startPractice([refsFor(v)], SKILLS[v].name); break;
+    case 'reset-ask': S.confirmReset = true; render(); break;
+    case 'reset': S.store = { bank: BANK, best: {}, weak: {}, blind: S.store.blind }; saveStore(); S.menu = null; S.confirmReset = false; render(); break;
+  }
+});
+function onField(ev) {
+  const el = ev.target; if (!el.dataset || !el.dataset.in || S.view !== 'sheet') return;
+  const d = draftFor(cur()), pi = +el.dataset.pi;
+  switch (el.dataset.in) {
+    case 'num': d[pi].val = el.value; break;
+    case 'rx': d[pi] = el.value; break;
+    case 'ord': d[pi][+el.dataset.pos] = el.value === '' ? null : +el.value; break;
+    case 'exp': d[pi][+el.dataset.si] = el.value.trim(); break;
+    case 'pair': d[pi][el.dataset.k] = el.value === '' ? null : +el.value; break;
+  }
+}
+root.addEventListener('input', onField);
+root.addEventListener('change', onField);
+root.addEventListener('submit', ev => { ev.preventDefault(); });
+root.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape' && S.menu) { S.menu = null; S.confirmReset = false; render(); return; }
+  if (ev.key === 'Enter' && S.view === 'sheet' && ev.target.matches('input.input')) {
+    ev.preventDefault();
+    if (!S.graded[keyOf(cur())] && !S.blind) check();
+  }
+});
+
+/* ---------- boot (keeps progress across live updates) ---------- */
+function start(data) {
+  if (data && data.s) {
+    try { const keep = data.s; Object.assign(S, keep, { store: loadStore(), menu: null }); } catch (e) { /* ignore */ }
+  }
+  render();
+}
+window.claude?.hot?.snapshot?.(() => ({ s: { view: S.view, mode: S.mode, examId: S.examId, idx: S.idx, queue: S.queue, label: S.label, drafts: S.drafts, graded: S.graded, formula: S.formula, blind: S.blind, done: S.done, t0: S.t0, t1: S.t1 } }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body></html>
