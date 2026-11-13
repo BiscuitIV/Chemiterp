@@ -30,8 +30,9 @@ function chemPlain(s) {
       }
       i = j; continue;
     }
-    if (/[0-9]/.test(c) && i > 0 && /[A-Za-z)\]₀-₉]/.test(s[i - 1]) && !/[⁰-⁹]/.test(out.slice(-1))) {
-      out += SUBS[+c]; i++; continue;
+    if (/[0-9]/.test(c) && i > 0 && /[A-Za-z)\]]/.test(s[i - 1])) {
+      while (i < s.length && /[0-9]/.test(s[i])) out += SUBS[+s[i++]];
+      continue;
     }
     out += c; i++;
   }
@@ -56,6 +57,7 @@ function parseNum(str) {
   let s = String(str).trim().replace(/[−–—]/g, '-').replace(/\s+/g, '').replace(/,/g, '');
   if (!s) return NaN;
   s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]/g, ch => ch === '⁻' ? '-' : String(SUPS.indexOf(ch)));
+  s = s.replace(/[·⋅]/g, '*').replace('**', '^').replace(/\^\(([-+]?\d+)\)$/, '^$1');
   s = s.replace(/(×|x|X|\*)10\^?/, 'e').replace(/^10\^/, '1e').replace(/E/, 'e');
   if (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/.test(s)) return parseFloat(s);
   const fr = s.match(/^([-+]?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/);
@@ -223,7 +225,7 @@ function near(v, target, p) {
 }
 function gradeNum(p, d, q) {
   const raw = parseNum(d.val);
-  if (isNaN(raw)) return { ok: false, score: 0, your: d.val ? esc(d.val) : '—', msg: d.val ? 'That is not a number I can read. Try a form like 1.18e-3 or 1.18x10^-3.' : 'No answer entered.' };
+  if (isNaN(raw)) return { ok: false, score: 0, your: d.val ? esc(d.val) : '—', msg: d.val ? 'That is not a number I can read. Type the number only, without units, like 1.18e-3 or 1.18x10^-3.' : 'No answer entered.' };
   let v = raw, signNote = '';
   if (p.signed) {
     let sign = d.sign;
@@ -237,6 +239,10 @@ function gradeNum(p, d, q) {
   const yourShow = p.signed ? your : esc(d.val);
   if (p.signed && Math.abs(Math.abs(v) - Math.abs(p.answer)) <= Math.abs(p.answer) * p.tol) {
     const why = q.slot === 3 ? 'ΔH°rxn = products − reactants. Flipping the order flips the sign.' : 'The magnitude is right but the sign is not. Is heat released (−) or absorbed (+)? The sign of ΔH°rxn carries over.';
+    return { ok: false, score: 0.5, your: yourShow, msg: why };
+  }
+  if (!p.signed && v < 0 && p.answer > 0 && Math.abs(-v - p.answer) <= (p.atol != null ? p.atol : p.answer * p.tol)) {
+    const why = q.slot === 5 ? 'k is always positive. For zero and first order, k = −slope, so drop the minus sign from the slope.' : 'The magnitude is right, but this value cannot be negative.';
     return { ok: false, score: 0.5, your: yourShow, msg: why };
   }
   for (const t of p.traps || []) {

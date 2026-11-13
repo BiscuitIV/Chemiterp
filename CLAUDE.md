@@ -32,7 +32,7 @@ Syntax check: `node --check src/app.js` (also `src/data.js`).
 
 ## Question bank (`src/data.js`)
 
-`SKILLS` maps slot → `{name, rules}`. `EXAMS` has 5 exams × 12 questions with answers, mistake messages and worked steps. `DRILLS` has 3 topic-practice sets (P1–P3) in the same shape, used only by practice mode; its slot 10 questions restate their reaction because practice shows them alone. Helper constructors (`num`, `pH`, `ch`, …) build parts. In question text, formulas go in braces. Digits after a letter become subscripts and `^` makes a charge: `{SO4^2-}` renders as SO₄²⁻ (handled by `rich`/`plain`/`chem` in `app.js`).
+`SKILLS` maps slot → `{name, rules}`. `EXAMS` has 5 exams × 12 questions with answers, mistake messages and worked steps. `DRILLS` has 5 topic-practice sets (P1–P5) in the same shape, used only by practice mode; its slot 10 questions restate their reaction because practice shows them alone. Helper constructors (`num`, `pH`, `ch`, …) build parts. In question text, formulas go in braces. Digits after a letter become subscripts and `^` makes a charge: `{SO4^2-}` renders as SO₄²⁻ (handled by `rich`/`plain`/`chem` in `app.js`).
 
 ## Design system (`src/head.html`)
 

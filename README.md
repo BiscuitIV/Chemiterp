@@ -6,7 +6,7 @@ Open `chemiterp.html` in any browser. It is one self-contained file and needs no
 
 The single HTML file is built from three source files in `src/`:
 
-- `src/data.js` holds the question bank: `SKILLS` (topic names and "rules to remember"), `EXAMS` (5 exams x 12 questions, with answers, mistake messages and worked steps) and `DRILLS` (3 topic-practice sets x 12 questions, used only by practice mode, so practice never repeats an exam question).
+- `src/data.js` holds the question bank: `SKILLS` (topic names and "rules to remember"), `EXAMS` (5 exams x 12 questions, with answers, mistake messages and worked steps) and `DRILLS` (5 topic-practice sets x 12 questions, used only by practice mode, so practice never repeats an exam question).
 - `src/app.js` holds the app logic: rendering, grading, practice mode and saved progress.
 - `src/head.html` holds the title and all CSS. Design tokens are in `:root` at the top.
 

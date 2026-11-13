@@ -696,7 +696,7 @@ const EXAMS = [
 ] }
 ];
 
-/* ---------- Topic practice: 3 sets x 12 problem types, used only by practice mode ----------
+/* ---------- Topic practice: 5 sets x 12 problem types, used only by practice mode ----------
    These questions appear in no exam, so practicing a topic never repeats an exam question.
    Each question stands alone (slot 10 restates its reaction) because practice shows them one at a time. */
 const DRILLS = [
@@ -1059,5 +1059,247 @@ const DRILLS = [
       'pOH = −log(1.01 × 10⁻³) = 3.00, so pH = 14.00 − 3.00 = 11.00.',
       'b) [OH⁻] = 2 × 0.0040 = 0.0080 M, so pOH = −log(0.0080) = 2.10.',
       'pH = 14.00 − 2.10 = 11.90.'] }
+] },
+
+/* ================= PRACTICE SET P4 ================= */
+{ id: 'P4', code: 'P4', title: 'Topic practice', questions: [
+  { slot: 1, pts: 8,
+    prompt: 'Write the balanced formation reaction for {NH4Br(s)}. Show the state of every chemical.',
+    parts: [{ type: 'formation', product: '{NH4Br(s)}', rows: [
+      { el: 'N', options: N_OPTS, answer: 0, coef: 1 / 2 },
+      { el: 'H', options: H_OPTS, answer: 0, coef: 2 },
+      { el: 'Br', options: ['{Br2(l)}', '{Br2(g)}', 'Br(g)'], answer: 0, coef: 1 / 2 }] }],
+    steps: [
+      'Count atoms in {NH4Br}: N = 1, H = 4, Br = 1.',
+      'Standard states: {N2(g)}, {H2(g)}, {Br2(l)}. Bromine is a liquid at 25 °C, not a gas.',
+      'Coefficients: {N2} = 1 ÷ 2 = ½, {H2} = 4 ÷ 2 = 2, {Br2} = 1 ÷ 2 = ½.',
+      'Answer: ½ {N2(g)} + {2H2(g)} + ½ {Br2(l)} → {NH4Br(s)}.'] },
+  { slot: 2, pts: 8,
+    prompt: 'Use the thermochemical equation to find the standard enthalpy change, in kJ, for the reaction that produces 25.00 g of {CO2(g)}.<div class="eq">{2C2H2(g)} + {5O2(g)} → {4CO2(g)} + {2H2O(l)}    ΔH°rxn = −2599.0 kJ</div><p class="data">Molar masses: C = 12.011, O = 15.999 g/mol</p>',
+    parts: [num(-369.1, { label: 'Enthalpy change', signed: true, unit: 'kJ', sf: 4, show: '−369.1 kJ', traps: [
+      { v: -1476, msg: 'The −2599.0 kJ is for 4 mol {CO2}. Divide by 4 to get the heat per mole of {CO2}.' },
+      { v: -64975, msg: 'You multiplied grams by kJ. Convert 25.00 g of {CO2} to moles first.' }] })],
+    steps: [
+      'Molar mass of {CO2} = 12.011 + 2(15.999) = 44.009 g/mol. Moles = 25.00 ÷ 44.009 = 0.5681 mol.',
+      'The −2599.0 kJ is for 4 mol {CO2}, which is −649.8 kJ per mol {CO2}.',
+      'ΔH = 0.5681 mol × (−2599.0 kJ ÷ 4 mol) = −369.1 kJ.'] },
+  { slot: 3, pts: 8,
+    prompt: 'Use the data table to calculate ΔH°rxn, in kJ, for the combustion of glucose<div class="eq">{C6H12O6(s)} + {6O2(g)} → {6CO2(g)} + {6H2O(l)}</div>',
+    data: [['{C6H12O6(s)}', '−1273.3'], ['{O2(g)}', '0'], ['{CO2(g)}', '−393.5'], ['{H2O(l)}', '−285.8']],
+    parts: [num(-2802.5, { label: 'ΔH°rxn', signed: true, unit: 'kJ', tol: 0.005, dp: 1, show: '−2802.5 kJ', traps: [
+      { v: 594.0, msg: 'You left out the coefficients. Multiply {CO2} and {H2O} by 6 first.' },
+      { v: -5349.1, msg: 'You added the reactant term instead of subtracting it. ΔH°rxn = products − reactants.' }] })],
+    steps: [
+      'Products: 6(−393.5) + 6(−285.8) = −2361.0 − 1714.8 = −4075.8 kJ.',
+      'Reactants: −1273.3 + 6(0) = −1273.3 kJ.',
+      'ΔH°rxn = −4075.8 − (−1273.3) = −2802.5 kJ.'] },
+  { slot: 4, pts: 8,
+    prompt: 'Calculate the mass, in grams, of 8.00 L of a mixture of {N2(g)} and {O2(g)} at 20 °C and 1.00 atm total pressure. The partial pressure of {O2(g)} is 0.210 atm.<p class="data">Molar masses: {N2} = 28.01, {O2} = 32.00 g/mol</p>',
+    parts: [num(9.59, { label: 'Mass of the mixture', unit: 'g', tol: 0.015, sf: 3, show: '9.59 g', traps: [
+      { v: 141, msg: 'You used 20 for T. The ideal gas law needs kelvin: 20 + 273.15 = 293.15 K.' },
+      { v: 10.36, msg: 'You swapped the mole fractions. {O2} is 0.210 ÷ 1.00 = 0.210 of the moles and {N2} is 0.790.' }] })],
+    steps: [
+      'Total moles: n = (1.00 atm)(8.00 L) ÷ (0.082057 × 293.15 K) = 0.3326 mol.',
+      'χ({O2}) = 0.210 ÷ 1.00 = 0.210 and χ({N2}) = 0.790. So n({O2}) = 0.06984 mol and n({N2}) = 0.2627 mol.',
+      'Mass = 0.06984 × 32.00 + 0.2627 × 28.01 = 2.23 + 7.36 = 9.59 g.'] },
+  { slot: 5, pts: 8,
+    prompt: 'Dinitrogen pentoxide decomposes at 45 °C:<div class="eq">{2N2O5(g)} → {4NO2(g)} + {O2(g)}</div>The plot shows ln[{N2O5}] against time. Find the reaction order and the rate constant.',
+    figure: { kind: 'plot', x: { label: 'Time, sec', min: 0, max: 2500, ticks: [0, 500, 1000, 1500, 2000, 2500] },
+      y: { label: 'ln[N2O5]', min: -5.6, max: -3.6, ticks: [-5.6, -5.2, -4.8, -4.4, -4.0, -3.6], fmt: 'f1' },
+      xs: [0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500], m: -6.20e-4, b: -3.912, eq: 'y = −6.20E−04x − 3.912' },
+    parts: [ch('Reaction order', ORDERS, 1, { inline: true }),
+      num(6.20e-4, { label: 'Rate constant k', tol: 0.01, sf: 3, show: '6.20 × 10⁻⁴' }),
+      ch('Units of k', ['s⁻¹', 'M·s⁻¹', 'M⁻¹·s⁻¹', 'min⁻¹'], 0, { inline: true })],
+    steps: [
+      'The straight line is ln[A] against t, which matches the first-order law ln[A] = −kt + ln[A]₀.',
+      'Slope = −k, so k = 6.20 × 10⁻⁴.',
+      'ln has no units and the x-axis is in s, so k = 6.20 × 10⁻⁴ s⁻¹.'] },
+  { slot: 6, pts: 8,
+    prompt: 'The reaction {(CH3)3CBr(aq)} + {OH^-(aq)} → {(CH3)3COH(aq)} + {Br^-(aq)} is first order in [{(CH3)3CBr}] and zero order in [{OH^-}]. Write the rate law. Then find the factor by which the initial rate changes if [{(CH3)3CBr}] is doubled and [NaOH] is tripled.',
+    parts: [{ type: 'exponents', label: 'Rate law: rate = k', species: ['[(CH3)3CBr]', '[OH^-]'], answer: [1, 0] },
+      num(2, { label: 'Rate changes by a factor of', tol: 0.01, show: '2', traps: [
+        { v: 6, msg: '{OH^-} is zero order, so tripling it gives 3⁰ = 1. Factor = 2 × 1 = 2.' },
+        { v: 5, msg: 'You added the factors. Multiply them, and remember 3⁰ = 1: 2 × 1 = 2.' }] })],
+    steps: [
+      'Rate = k[{(CH3)3CBr}]. The [{OH^-}]⁰ term equals 1, so it drops out.',
+      'NaOH is a strong base, so tripling it triples [{OH^-}], but a zero-order species does not change the rate.',
+      'Factor = (2)¹ × (3)⁰ = 2.'] },
+  energyQ({ R: 0, TS1: 140, I: 90, TS2: 120, P: 40 }, { therm: 1, small: 0, large: 2, ts: 0, steps: [
+    '{2D} sits above {2A} + B, so the overall reaction is endothermic.',
+    'Barriers in diagram units: k₁ = 140 − 0 = 140, k₋₁ = 140 − 90 = 50, k₂ = 120 − 90 = 30, k₋₂ = 120 − 40 = 80.',
+    'Biggest barrier → smallest k: k₁. Smallest barrier → largest k: k₂.',
+    'TS₁ is the highest point, and the 140 climb to it from {2A} + B is bigger than the 120 climb from {2A} + B up to TS₂. TS₁ controls the rate.'] }),
+  { slot: 8, pts: 12,
+    prompt: 'Consider the equilibrium<div class="eq">CO(g) + {3H2(g)} ⇌ {CH4(g)} + {H2O(g)}    ΔHrxn < 0</div>Write Qc, then predict the shift for each change.',
+    parts: [ch('Qc =', ['[{CH4}][{H2O}] / ([CO][{H2}]^3)', '[CO][{H2}]^3 / ([{CH4}][{H2O}])', '[{CH4}][{H2O}] / ([CO][{H2}])', '[{CH4}][{H2O}] / ([CO] · 3[{H2}])'], 0),
+      shift('a) Lower the pressure', 0), shift('b) Raise [{H2O}]', 0), shift('c) Raise [CO]', 2), shift('d) Lower the temperature', 2)],
+    steps: [
+      'Coefficients become powers: Qc = [{CH4}][{H2O}] ÷ ([CO][{H2}]³).',
+      'The left side has 4 mol of gas and the right side has 2. Lowering pressure shifts toward more moles: left.',
+      'More {H2O} (product) shifts left. More CO (reactant) shifts right.',
+      'ΔH < 0 means heat is a product. Lowering T removes heat, so the equilibrium shifts right.'] },
+  { slot: 9, pts: 6,
+    prompt: 'Consider the acid–base reaction<div class="eq">HF(aq) + {NaCH3COO(aq)} ⇌ NaF(aq) + {CH3COOH(aq)}</div>',
+    parts: [ch('a) Balanced net ionic equation', [
+        'HF(aq) + {CH3COO^-(aq)} → {F^-(aq)} + {CH3COOH(aq)}',
+        '{H^+(aq)} + {F^-(aq)} + {CH3COO^-(aq)} → {F^-(aq)} + {CH3COOH(aq)}',
+        'HF(aq) + {NaCH3COO(aq)} → NaF(aq) + {CH3COOH(aq)}',
+        '{H^+(aq)} + {CH3COO^-(aq)} → {CH3COOH(aq)}'], 0, { w: 2 }),
+      { type: 'pair', label: 'b) One conjugate acid–base pair', species: ['{CH3COO^-}', 'HF', '{CH3COOH}', '{F^-}', '{Na^+}'], valid: [[1, 3], [2, 0]] }],
+    steps: [
+      'HF is a weak acid, so it stays as a molecule even though it is a reactant. Split the soluble salts.',
+      'Cancel the spectator {Na^+}: HF + {CH3COO^-} → {F^-} + {CH3COOH}.',
+      'HF gives {H^+} to {CH3COO^-}. Pairs: HF/{F^-} and {CH3COOH}/{CH3COO^-}.'] },
+  { slot: 10, pts: 6,
+    prompt: 'Is this reaction reactant-favored or product-favored?<div class="eq">HF(aq) + {CH3COO^-(aq)} ⇌ {F^-(aq)} + {CH3COOH(aq)}</div><p class="data">Ka(HF) = 6.8×10⁻⁴, Ka({CH3COOH}) = 1.8×10⁻⁵, Ka(HCN) = 4.9×10⁻¹⁰, Ka({HSO4^-}) = 1.2×10⁻²</p>',
+    parts: [num(37.8, { label: 'K for the reaction', tol: 0.04, sf: 2, show: '38', traps: [
+        { v: 0.026, msg: 'You divided upside down. K = Ka(acid on the left, HF) ÷ Ka(acid on the right, {CH3COOH}).' }] }),
+      ch('The reaction is', FAV, 1, { inline: true })],
+    steps: [
+      'Acid on the left: HF, Ka = 6.8 × 10⁻⁴. Acid on the right: {CH3COOH}, Ka = 1.8 × 10⁻⁵.',
+      'K = 6.8 × 10⁻⁴ ÷ 1.8 × 10⁻⁵ = 38.',
+      'K > 1 and the weaker acid ({CH3COOH}) is on the right, so the reaction is product-favored. Ka(HCN) and Ka({HSO4^-}) are distractors.'] },
+  { slot: 11, pts: 8,
+    prompt: 'Rank each set from lowest to highest. Assume otherwise identical conditions.',
+    parts: [ord('a) Increasing pKa in water', ['{CH3COOH}', 'HBr', 'HCN'], [1, 0, 2]),
+      ord('b) Increasing pKb', ['{NO2^-}', '{I^-}', '{NH3}'], [2, 0, 1]),
+      ord('c) Increasing enthalpy of vaporization', ['{CH3OH(l)}', '{CH4(l)}', '{CH3F(l)}'], [1, 2, 0]),
+      ord('d) Increasing surface tension', ['{CH3COCH3(l)}', '{C5H12(l)}', '{CH3COOH(l)}'], [1, 0, 2])],
+    steps: [
+      'a) HBr is a strong acid (lowest pKa). Acetic acid is weak (pKa ≈ 4.7). HCN is weaker still (pKa ≈ 9.2). HBr < {CH3COOH} < HCN.',
+      'b) {NH3} is a weak base (pKb ≈ 4.75). {NO2^-} is the base of weak {HNO2} (pKb ≈ 10.7). {I^-} is the base of strong HI, so it barely acts as a base. {NH3} < {NO2^-} < {I^-}.',
+      'c) Methane: dispersion only. {CH3F}: dipole–dipole. Methanol: H-bonding. {CH4} < {CH3F} < {CH3OH}.',
+      'd) Pentane: dispersion only. Acetone: dipole–dipole. Acetic acid: H-bonding. {C5H12} < {CH3COCH3} < {CH3COOH}.'] },
+  { slot: 12, pts: 12,
+    prompt: 'Calculate the pH of each solution at 25 °C.',
+    parts: [pH(9.35, { label: 'a) 0.30 M pyridine, {C5H5N}, pKb = 8.77', show: '9.35', traps: [{ v: 4.65, msg: '4.65 is the pOH. pH = 14.00 − 4.65.' }] }),
+      pH(1.12, { label: 'b) 0.075 M {HNO3}, pKa = −1.4', show: '1.12' })],
+    steps: [
+      'a) Kb = 10^(−8.77) = 1.70 × 10⁻⁹. [OH⁻] = √(1.70 × 10⁻⁹ × 0.30) = 2.26 × 10⁻⁵ M, far below 0.30 M, so the shortcut holds.',
+      'pOH = −log(2.26 × 10⁻⁵) = 4.65, so pH = 14.00 − 4.65 = 9.35.',
+      'b) A negative pKa means {HNO3} is a strong acid that ionizes completely, so [H⁺] = 0.075 M.',
+      'pH = −log(0.075) = 1.12.'] }
+] },
+
+/* ================= PRACTICE SET P5 ================= */
+{ id: 'P5', code: 'P5', title: 'Topic practice', questions: [
+  { slot: 1, pts: 8,
+    prompt: 'Write the balanced formation reaction for {K2Cr2O7(s)}. Show the state of every chemical.',
+    parts: [{ type: 'formation', product: '{K2Cr2O7(s)}', rows: [
+      { el: 'K', options: ['K(s)', 'K(g)', '{K^+(aq)}'], answer: 0, coef: 2 },
+      { el: 'Cr', options: ['Cr(s)', 'Cr(g)', '{Cr^3+(aq)}'], answer: 0, coef: 2 },
+      { el: 'O', options: O_OPTS, answer: 0, coef: 7 / 2 }] }],
+    steps: [
+      'Count atoms in {K2Cr2O7}: K = 2, Cr = 2, O = 7.',
+      'Standard states: K(s), Cr(s), {O2(g)}.',
+      'Coefficients: K = 2, Cr = 2, {O2} = 7 ÷ 2 = 7/2.',
+      'Answer: 2K(s) + 2Cr(s) + 7/2 {O2(g)} → {K2Cr2O7(s)}.'] },
+  { slot: 2, pts: 8,
+    prompt: 'Use the thermochemical equation to find the standard enthalpy change, in kJ, for the reaction that produces 25.00 g of NO(g).<div class="eq">{N2(g)} + {O2(g)} → 2NO(g)    ΔH°rxn = +180.6 kJ</div><p class="data">Molar masses: N = 14.007, O = 15.999 g/mol</p>',
+    parts: [num(75.23, { label: 'Enthalpy change', signed: true, unit: 'kJ', tol: 0.015, sf: 4, show: '+75.23 kJ', traps: [
+      { v: 150.5, msg: 'The +180.6 kJ is for 2 mol NO. Divide by 2 to get the heat per mole of NO.' },
+      { v: 4515, msg: 'You multiplied grams by kJ. Convert 25.00 g of NO to moles first.' }] })],
+    steps: [
+      'Molar mass of NO = 14.007 + 15.999 = 30.006 g/mol. Moles = 25.00 ÷ 30.006 = 0.8332 mol.',
+      'The +180.6 kJ is for 2 mol NO, which is +90.30 kJ per mol NO.',
+      'ΔH = 0.8332 mol × (+180.6 kJ ÷ 2 mol) = +75.23 kJ. The sign stays positive because the reaction is endothermic.'] },
+  { slot: 3, pts: 8,
+    prompt: 'Use the data table to calculate ΔH°rxn, in kJ, for steam reforming of methane<div class="eq">{CH4(g)} + {H2O(g)} → CO(g) + {3H2(g)}</div>',
+    data: [['{CH4(g)}', '−74.8'], ['{H2O(g)}', '−241.8'], ['{H2O(l)}', '−285.8'], ['CO(g)', '−110.5'], ['{H2(g)}', '0']],
+    parts: [num(206.1, { label: 'ΔH°rxn', signed: true, unit: 'kJ', tol: 0.005, dp: 1, show: '+206.1 kJ', traps: [
+      { v: 250.1, msg: 'You used ΔH°f of {H2O(l)}. The equation has {H2O(g)}, so use −241.8 kJ/mol.' },
+      { v: 427.1, msg: 'You added the reactant term instead of subtracting it. ΔH°rxn = products − reactants.' }] })],
+    steps: [
+      'Products: −110.5 + 3(0) = −110.5 kJ.',
+      'Reactants: −74.8 + (−241.8) = −316.6 kJ. Use {H2O(g)}, the state in the equation.',
+      'ΔH°rxn = −110.5 − (−316.6) = +206.1 kJ.'] },
+  { slot: 4, pts: 8,
+    prompt: 'Calculate the mass, in grams, of a 350. mL sample of {Cl2(g)} and He(g) at 75 °C and 1.25 atm total pressure. The partial pressure of {Cl2(g)} is 0.500 atm.<p class="data">Molar masses: {Cl2} = 70.90, He = 4.003 g/mol</p>',
+    parts: [num(0.471, { label: 'Mass of the sample', unit: 'g', tol: 0.015, sf: 3, show: '0.471 g', traps: [
+      { v: 471, msg: 'You used 350 L. Convert 350. mL to 0.350 L.' },
+      { v: 2.19, msg: 'You used 75 for T. The ideal gas law needs kelvin: 75 + 273.15 = 348.15 K.' },
+      { v: 0.676, msg: 'You swapped the mole fractions. {Cl2} is 0.500 ÷ 1.25 = 0.400 of the moles.' }] })],
+    steps: [
+      'Total moles: n = (1.25 atm)(0.350 L) ÷ (0.082057 × 348.15 K) = 0.01531 mol.',
+      'χ({Cl2}) = 0.500 ÷ 1.25 = 0.400 and χ(He) = 0.600. So n({Cl2}) = 0.006126 mol and n(He) = 0.009189 mol.',
+      'Mass = 0.006126 × 70.90 + 0.009189 × 4.003 = 0.4343 + 0.0368 = 0.471 g.'] },
+  { slot: 5, pts: 8,
+    prompt: 'Hydrogen iodide decomposes at 700 K:<div class="eq">2HI(g) → {H2(g)} + {I2(g)}</div>The plot shows 1/[HI] against time. Find the reaction order and the rate constant.',
+    figure: { kind: 'plot', x: { label: 'Time, sec', min: 0, max: 5000, ticks: [0, 1000, 2000, 3000, 4000, 5000] },
+      y: { label: '1/[HI]', min: 8, max: 18, ticks: [8, 10, 12, 14, 16, 18], fmt: 'int' },
+      xs: [0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000], m: 1.20e-3, b: 10.0, eq: 'y = 1.20E−03x + 10.0' },
+    parts: [ch('Reaction order', ORDERS, 2, { inline: true }),
+      num(1.20e-3, { label: 'Rate constant k', tol: 0.01, sf: 3, show: '1.20 × 10⁻³' }),
+      ch('Units of k', ['M⁻¹·s⁻¹', 's⁻¹', 'M·s⁻¹', 'M⁻¹·min⁻¹'], 0, { inline: true })],
+    steps: [
+      'The straight line is 1/[A] against t, which matches the second-order law 1/[A] = kt + 1/[A]₀.',
+      'For second order, k = slope = 1.20 × 10⁻³.',
+      'The y-axis is in M⁻¹ and the x-axis in s, so k = 1.20 × 10⁻³ M⁻¹·s⁻¹.'] },
+  { slot: 6, pts: 8,
+    prompt: 'The reaction {C12H22O11(aq)} + {H2O(l)} → {2C6H12O6(aq)} is first order in [{C12H22O11}] and first order in [{H^+}]. Write the rate law. Then find the factor by which the initial rate changes if [{C12H22O11}] is quadrupled and [HCl] is halved.',
+    parts: [{ type: 'exponents', label: 'Rate law: rate = k', species: ['[C12H22O11]', '[H^+]'], answer: [1, 1] },
+      num(2, { label: 'Rate changes by a factor of', tol: 0.01, show: '2', traps: [
+        { v: 4, msg: 'HCl is a strong acid, so halving [HCl] halves [{H^+}] too. Factor = 4 × ½ = 2.' },
+        { v: 4.5, msg: 'You added the factors. Multiply them: 4 × ½ = 2.' }] })],
+    steps: [
+      'Rate = k[{C12H22O11}][{H^+}].',
+      'HCl is a strong acid, so halving it halves [{H^+}].',
+      'Factor = (4)¹ × (½)¹ = 2.'] },
+  energyQ({ R: 70, TS1: 130, I: 40, TS2: 175, P: 100 }, { therm: 1, small: 2, large: 0, ts: 1, steps: [
+    '{2D} sits above {2A} + B, so the overall reaction is endothermic.',
+    'Barriers in diagram units: k₁ = 130 − 70 = 60, k₋₁ = 130 − 40 = 90, k₂ = 175 − 40 = 135, k₋₂ = 175 − 100 = 75.',
+    'Biggest barrier → smallest k: k₂. Smallest barrier → largest k: k₁.',
+    'TS₂ is the highest point, and the 135 climb to it from the B + C valley is the biggest climb on the path. TS₂ controls the rate.'] }),
+  { slot: 8, pts: 12,
+    prompt: 'Consider the equilibrium<div class="eq">C(s) + {H2O(g)} ⇌ CO(g) + {H2(g)}    ΔHrxn > 0</div>Write Qc, then predict the shift for each change.',
+    parts: [ch('Qc =', ['[CO][{H2}] / [{H2O}]', '[CO][{H2}] / ([C][{H2O}])', '[{H2O}] / ([CO][{H2}])', '[CO][{H2}]'], 0),
+      shift('a) Add C(s)', 1), shift('b) Raise the pressure', 0), shift('c) Remove some {H2}', 2), shift('d) Lower the temperature', 0)],
+    steps: [
+      'The solid C drops out, so Qc = [CO][{H2}] ÷ [{H2O}].',
+      'Extra solid C does not appear in Q, so there is no change.',
+      'The left has 1 mol of gas and the right has 2. Raising pressure shifts toward fewer moles: left. Removing {H2} (product) shifts right to replace it.',
+      'ΔH > 0 means heat is a reactant. Lowering T removes heat, so the equilibrium shifts left.'] },
+  { slot: 9, pts: 6,
+    prompt: 'Consider the acid–base reaction<div class="eq">{NaHCO3(aq)} + {NaCH3COO(aq)} ⇌ {Na2CO3(aq)} + {CH3COOH(aq)}</div>',
+    parts: [ch('a) Balanced net ionic equation', [
+        '{HCO3^-(aq)} + {CH3COO^-(aq)} → {CO3^2-(aq)} + {CH3COOH(aq)}',
+        '{NaHCO3(aq)} + {NaCH3COO(aq)} → {Na2CO3(aq)} + {CH3COOH(aq)}',
+        '{H^+(aq)} + {CH3COO^-(aq)} → {CH3COOH(aq)}',
+        '{CO3^2-(aq)} + {CH3COOH(aq)} → {HCO3^-(aq)} + {CH3COO^-(aq)}'], 0, { w: 2 }),
+      { type: 'pair', label: 'b) One conjugate acid–base pair', species: ['{CO3^2-}', '{CH3COOH}', '{HCO3^-}', '{CH3COO^-}', '{Na^+}'], valid: [[2, 0], [1, 3]] }],
+    steps: [
+      'Split the soluble salts. Acetic acid is a weak acid, so it stays as a molecule.',
+      'Cancel the spectator {2Na^+}: {HCO3^-} + {CH3COO^-} → {CO3^2-} + {CH3COOH}.',
+      '{HCO3^-} gives {H^+} to {CH3COO^-}. Pairs: {HCO3^-}/{CO3^2-} and {CH3COOH}/{CH3COO^-}.'] },
+  { slot: 10, pts: 6,
+    prompt: 'Is this reaction reactant-favored or product-favored?<div class="eq">{HCO3^-(aq)} + {CH3COO^-(aq)} ⇌ {CO3^2-(aq)} + {CH3COOH(aq)}</div><p class="data">Ka({H2CO3}) = 4.3×10⁻⁷, Ka({HCO3^-}) = 5.6×10⁻¹¹, Ka({CH3COOH}) = 1.8×10⁻⁵, Ka(HF) = 6.8×10⁻⁴</p>',
+    parts: [num(3.1e-6, { label: 'K for the reaction', tol: 0.04, sf: 2, show: '3.1 × 10⁻⁶', traps: [
+        { v: 3.2e5, msg: 'You divided upside down. K = Ka(acid on the left, {HCO3^-}) ÷ Ka(acid on the right, {CH3COOH}).' },
+        { v: 2.4e-2, msg: 'You used Ka({H2CO3}). The acid on the left is {HCO3^-}, so use Ka = 5.6 × 10⁻¹¹.' }] }),
+      ch('The reaction is', FAV, 0, { inline: true })],
+    steps: [
+      'Acid on the left: {HCO3^-}, Ka = 5.6 × 10⁻¹¹. Acid on the right: {CH3COOH}, Ka = 1.8 × 10⁻⁵.',
+      'K = 5.6 × 10⁻¹¹ ÷ 1.8 × 10⁻⁵ = 3.1 × 10⁻⁶.',
+      'K < 1 and the stronger acid ({CH3COOH}) is on the right, so the reaction is reactant-favored. Ka({H2CO3}) and Ka(HF) are distractors.'] },
+  { slot: 11, pts: 8,
+    prompt: 'Rank each set from lowest to highest. Assume otherwise identical conditions.',
+    parts: [ord('a) Increasing pKa in water', ['{H2CO3}', '{HCO3^-}', '{HClO4}'], [2, 0, 1]),
+      ord('b) Increasing pKb', ['{HSO4^-}', '{CO3^2-}', '{ClO^-}'], [1, 2, 0]),
+      ord('c) Increasing enthalpy of vaporization', ['{CH3Cl(l)}', '{CH3NH2(l)}', '{C2H6(l)}'], [2, 0, 1]),
+      ord('d) Increasing surface tension', ['{H2O(l)}', '{C2H5OC2H5(l)}', '{CH3OH(l)}'], [1, 2, 0])],
+    steps: [
+      'a) {HClO4} is a strong acid (lowest pKa). {H2CO3} is weak (pKa ≈ 6.4). Its conjugate base {HCO3^-} is much weaker (pKa ≈ 10.3). {HClO4} < {H2CO3} < {HCO3^-}.',
+      'b) {CO3^2-} is the base of very weak {HCO3^-}, so it is the strongest base (pKb ≈ 3.7). {ClO^-} is the base of weak HClO (pKb ≈ 6.5). {HSO4^-} is the base of strong {H2SO4}, so it barely acts as a base. {CO3^2-} < {ClO^-} < {HSO4^-}.',
+      'c) Ethane: dispersion only. {CH3Cl}: dipole–dipole. Methylamine: H-bonding through N–H. {C2H6} < {CH3Cl} < {CH3NH2}.',
+      'd) Diethyl ether: dipole–dipole but no O–H. Methanol: one O–H. Water: two O–H and the most H-bonding. {C2H5OC2H5} < {CH3OH} < {H2O}.'] },
+  { slot: 12, pts: 12,
+    prompt: 'Calculate the pH of each solution at 25 °C.',
+    parts: [pH(12.12, { label: 'a) 0.40 M methylamine, {CH3NH2}, pKb = 3.36', show: '12.12', traps: [{ v: 1.88, msg: '1.88 is the pOH. pH = 14.00 − 1.88.' }] }),
+      pH(12.70, { label: 'b) 0.050 M NaOH, fully dissociated', show: '12.70', traps: [{ v: 1.30, msg: '1.30 is the pOH. pH = 14.00 − 1.30.' }] })],
+    steps: [
+      'a) Kb = 10^(−3.36) = 4.37 × 10⁻⁴. [OH⁻] = √(4.37 × 10⁻⁴ × 0.40) = 0.0132 M, about 3% of 0.40 M, so the shortcut holds.',
+      'pOH = −log(0.0132) = 1.88, so pH = 14.00 − 1.88 = 12.12.',
+      'b) NaOH gives one {OH^-} per formula, so [OH⁻] = 0.050 M and pOH = −log(0.050) = 1.30.',
+      'pH = 14.00 − 1.30 = 12.70.'] }
 ] }
 ];
