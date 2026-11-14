@@ -222,12 +222,33 @@ p { margin: 0; }
 .side { display: grid; gap: var(--s5); }
 .main-col { display: grid; gap: var(--s5); }
 .weak { display: grid; }
-.weak--cols { grid-template-columns: 1fr 1fr; column-gap: var(--s5); }
-.weak--cols > .weak__row:last-child { border-bottom: var(--bw) solid var(--rule); }
 .weak__row { display: flex; justify-content: space-between; gap: var(--s3); font-size: var(--t-sm); padding-block: var(--s2); border-bottom: var(--bw) solid var(--rule); }
 .weak__row:last-child { border-bottom: 0; }
 button.weak__row { width: 100%; background: none; border-inline: 0; border-top: 0; padding-inline: 0; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
 button.weak__row:hover > span:first-child { color: var(--pen); }
+/* topic row: the name starts practice; the badge and the cards button sit on the right */
+.topic { align-items: center; flex-wrap: wrap; }
+.topic__name { flex: 1 1 220px; min-width: 0; min-height: 32px; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.topic__name:hover { color: var(--pen); }
+
+/* before-you-start page: one section per topic */
+.brief { display: grid; gap: var(--s5); padding-top: var(--s5); border-top: var(--bw) solid var(--ink); }
+.brief h3 { font-size: var(--t-lg); line-height: 1.2; }
+.brief__checks { display: grid; gap: var(--s2); }
+.check { border-bottom: var(--bw) solid var(--rule); padding-block: var(--s2); }
+.check summary { cursor: pointer; list-style: none; display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: var(--s2); font-size: var(--t-sm); font-weight: 500; }
+.check summary::-webkit-details-marker { display: none; }
+.check summary::before { content: "+"; font-family: var(--font-mono); font-weight: 600; color: var(--pen); }
+.check[open] summary::before { content: "−"; }
+.check summary:hover { color: var(--pen); }
+.check__a { display: grid; gap: var(--s1); padding: var(--s2) 0 var(--s1) calc(14px + var(--s2)); font-size: var(--t-sm); }
+.check__a p:first-child { font-weight: 600; }
+
+/* flashcards */
+.flash { display: grid; gap: var(--s4); align-content: start; min-height: 220px; }
+.flash__q { font-size: var(--t-lg); font-weight: 600; line-height: 1.3; text-wrap: balance; }
+.flash__a { display: grid; gap: var(--s4); padding-top: var(--s4); border-top: var(--bw) solid var(--rule); font-weight: 600; }
+.flash__why { display: grid; gap: var(--s1); padding: var(--s3) var(--s4); border-radius: var(--r3); background: var(--paper-2); color: var(--ink-2); font-size: var(--t-sm); font-weight: 400; }
 
 /* sheet (question) */
 /* Progress ticks are buttons: a 20px hit area with the 4px bar drawn by ::before. */
@@ -327,7 +348,6 @@ details.work[open] summary::before { content: "−"; }
 
 @media (max-width: 820px) {
   .home { grid-template-columns: minmax(0, 1fr); gap: var(--s6); }
-  .weak--cols { grid-template-columns: minmax(0, 1fr); }
   .sheet { gap: var(--s4); }
   .sheet__num { position: static; font-size: var(--t-xl); display: flex; align-items: baseline; gap: var(--s3); }
   .sheet__num small { margin-top: 0; }
@@ -412,6 +432,130 @@ const SKILLS = {
     'pH = −log[H⁺], pOH = −log[OH⁻], and pH + pOH = 14.00 at 25 °C.',
     'A base must end with pH > 7. If you got pH < 7, you probably stopped at pOH.'] }
 };
+
+/* ---------- Flashcards: what to know by heart ----------
+   Only facts the exam's formula sheet does not give. `slot` links a card to its topic in SKILLS.
+   q: the question. a: the short answer to memorize. why: the reason and a worked example, shown with the answer.
+   Ids are saved in localStorage, so keep them stable: add new ids, never reuse an old one. */
+const CARDS = [
+  { id: '1a', slot: 1, q: 'A formation reaction makes how many moles of the compound?', a: 'Exactly 1 mol.',
+    why: 'ΔH°f is defined as the heat to make 1 mol of the compound from its elements. So the compound gets a coefficient of 1, and the elements often get fractions. Example: ½ {N2(g)} + 3/2 {H2(g)} → {NH3(g)}.' },
+  { id: '1b', slot: 1, q: 'Which elements are gases made of two-atom molecules in their standard state?', a: '{H2(g)}, {N2(g)}, {O2(g)}, {F2(g)} and {Cl2(g)}.',
+    why: 'These atoms are more stable paired up, so the pure element is a two-atom molecule. Write {O2(g)}, never O(g), in a formation reaction.' },
+  { id: '1f', slot: 1, q: 'How do you find the number in front of each element in a formation reaction?', a: 'Atoms of that element in the compound ÷ atoms in one molecule of the element.',
+    why: 'Example, {H2SO4(l)}: 2 H atoms ÷ 2 per {H2} = 1 {H2}. 1 S atom ÷ 8 per {S8} = ⅛ {S8}. 4 O atoms ÷ 2 per {O2} = 2 {O2}. So {H2(g)} + ⅛ {S8(s)} + {2O2(g)} → {H2SO4(l)}.' },
+
+  { id: '2a', slot: 2, q: 'ΔH°rxn is the heat for how much reaction?', a: 'For the moles shown by the coefficients, with the equation exactly as written.',
+    why: 'Example: {2H2(g)} + {O2(g)} → {2H2O(l)}, ΔH°rxn = −572 kJ. The −572 kJ is for 2 mol of water. For 1 mol of water it is half: −286 kJ.' },
+  { id: '2b', slot: 2, q: 'You are given grams of one substance. How do you get the heat?', a: 'Grams → moles of that substance → × (ΔH°rxn ÷ its coefficient).',
+    why: 'Example: {Fe2O3} + 3CO → 2Fe + {3CO2}, ΔH°rxn = −24.8 kJ. 25.00 g Fe ÷ 55.845 g/mol = 0.4477 mol. 0.4477 × (−24.8 ÷ 2) = −5.55 kJ.' },
+  { id: '2c', slot: 2, q: 'What does the sign of ΔH tell you?', a: 'Negative: exothermic, heat is given off. Positive: endothermic, heat is taken in.',
+    why: 'Burning fuel gives off heat, so ΔH < 0. Melting ice takes in heat, so ΔH > 0. If ΔH°rxn is negative, your answer for any amount is negative too.' },
+  { id: '2d', slot: 2, q: 'The equation makes 2 mol of a product. What is the heat for 1 mol of it?', a: 'ΔH°rxn ÷ 2.',
+    why: 'The equation\'s ΔH is for all the moles in it. Divide by the coefficient to get the heat per mole, then multiply by the moles you have.' },
+
+  { id: '3a', slot: 3, q: 'What is ΔH°f of an element in its standard state?', a: 'Zero.',
+    why: 'ΔH°f is the heat to make a substance from its elements. Making {O2(g)} from {O2(g)} changes nothing, so it is 0. Careful: O(g) and {O3(g)} are not the standard state, so they are not 0.' },
+  { id: '3b', slot: 3, q: 'When you add up ΔH°f values, what do you do with the coefficients?', a: 'Multiply each ΔH°f by its coefficient first.',
+    why: 'The table gives heat per mole. If the equation has {2SO2(g)}, use 2 × (−296.8) = −593.6 kJ.' },
+  { id: '3c', slot: 3, q: 'Do {H2O(l)} and {H2O(g)} have the same ΔH°f?', a: 'No. Use the value for the state written in the equation.',
+    why: 'Water vapor holds more energy than liquid water. {H2O(l)} is −285.8 kJ/mol and {H2O(g)} is −241.8 kJ/mol.' },
+  { id: '3d', slot: 3, q: 'Which comes first in the subtraction: products or reactants?', a: 'Products − reactants.',
+    why: 'Think "end minus start", like any change. Subtracting the other way gives the right number with the wrong sign.' },
+
+  { id: '4a', slot: 4, q: 'Which units must you use with R = 0.082057 in PV = nRT?', a: 'Liters, atmospheres and kelvin.',
+    why: 'R\'s units are L·atm/(mol·K), so the other numbers must match. Example: 250 mL = 0.250 L, and 25 °C = 298.15 K.' },
+  { id: '4b', slot: 4, q: 'To get the total moles of a gas mixture, which pressure do you use?', a: 'The total pressure.',
+    why: 'Every molecule in the mixture adds to the pressure. So total pressure goes with total moles: n(total) = P(total)·V ÷ (RT).' },
+  { id: '4d', slot: 4, q: 'A mixture has two gases and only one partial pressure is given. What is the other?', a: 'Total pressure − the given partial pressure.',
+    why: 'Partial pressures add up to the total (Dalton\'s law). Example: 1.20 atm total − 0.45 atm He = 0.75 atm {CO2}.' },
+  { id: '4e', slot: 4, q: 'How do you get the mass of a gas mixture?', a: 'Moles of each gas = χ × total moles. Then add (moles × molar mass) for each gas.',
+    why: 'Example: 0.1226 mol total, χ(He) = 0.375, χ({CO2}) = 0.625. He: 0.0460 mol × 4.003 = 0.184 g. {CO2}: 0.0766 mol × 44.01 = 3.37 g. Total: 3.56 g.' },
+
+  { id: '5a', slot: 5, q: 'A plot of [A] against time is a straight line. What is the order?', a: 'Zero order.',
+    why: 'In a zero-order reaction, the same amount of A is used up every second, so [A] drops in a straight line.' },
+  { id: '5b', slot: 5, q: 'A plot of ln[A] against time is a straight line. What is the order?', a: 'First order.',
+    why: 'In a first-order reaction, the same fraction of A is used up every second, so [A] itself curves. Taking ln of [A] turns that curve into a straight line.' },
+  { id: '5c', slot: 5, q: 'A plot of 1/[A] against time is a straight line. What is the order?', a: 'Second order.',
+    why: 'For second order, 1/[A] grows steadily with time. That line goes up, unlike the other two plots.' },
+  { id: '5d', slot: 5, q: 'How do you get k from the slope of the straight line?', a: 'Zero and first order: k = −slope. Second order: k = slope.',
+    why: 'The [A] and ln[A] lines go down, so their slope is negative and you flip the sign. Example: slope −2.20 × 10⁻⁴ → k = 2.20 × 10⁻⁴. The 1/[A] line goes up, so k is the slope itself.' },
+  { id: '5f', slot: 5, q: 'Can a rate constant k be negative?', a: 'No. k is always positive.',
+    why: 'k measures how fast the reaction goes, so it cannot be below zero. The minus sign of a falling line comes from [A] going down, not from k.' },
+
+  { id: '6a', slot: 6, q: 'Where do the exponents (orders) in a rate law come from?', a: 'From experiments or from the problem. Never from the coefficients of the equation.',
+    why: 'Example: 2A + B → C could have rate = k[A][B]². The 2 in front of A does not make A second order. Only the data or the problem tells you.' },
+  { id: '6b', slot: 6, q: 'How do you find the new rate when concentrations change?', a: 'Raise each concentration change to its order, then multiply them.',
+    why: 'Example: rate = k[A]²[B]. Double A and triple B: 2² × 3 = 12, so the rate is 12 times faster.' },
+  { id: '6c', slot: 6, q: 'You double the concentration of a second-order species. What happens to the rate?', a: 'It is 4 times faster.',
+    why: 'Second order means the rate goes with [A]². Doubling gives 2² = 4.' },
+  { id: '6d', slot: 6, q: 'You halve the concentration of a first-order species. What happens to the rate?', a: 'It is half as fast.',
+    why: 'First order means the rate goes with [A] itself. ½ the concentration gives ½ the rate.' },
+  { id: '6e', slot: 6, q: 'You double the concentration of a zero-order species. What happens to the rate?', a: 'Nothing.',
+    why: 'Zero order means the rate goes with [A]⁰, and anything to the power 0 is 1. The rate does not depend on that species.' },
+  { id: '6f', slot: 6, q: 'rate = k[{H^+}][{Br^-}]. You double the concentration of HBr. What happens to the rate?', a: 'It is 4 times faster.',
+    why: 'HBr is a strong acid, so it splits fully into {H^+} and {Br^-}. Doubling HBr doubles both, and 2 × 2 = 4.' },
+
+  { id: '7a', slot: 7, q: 'How do you tell exothermic from endothermic on an energy diagram?', a: 'Products lower than reactants: exothermic. Products higher: endothermic.',
+    why: 'ΔH = energy of products − energy of reactants. Ending lower means the energy difference was given off as heat.' },
+  { id: '7b', slot: 7, q: 'What is the barrier (activation energy) of a step on an energy diagram?', a: 'Forward: the peak minus the valley on its left. Reverse: the same peak minus the valley on its right.',
+    why: 'Each peak is a transition state (TS). Going forward you start in the left valley and climb to the peak. Going backward you start in the right valley and climb the same peak.' },
+  { id: '7d', slot: 7, q: 'Which transition state controls the overall rate?', a: 'The one with the biggest climb from the lowest valley before it. Usually that is the highest peak.',
+    why: 'The overall reaction can only go as fast as its slowest step, like a traffic jam. The slowest step is the hardest climb.' },
+  { id: '7e', slot: 7, q: 'On a two-step energy diagram, what is the valley between the two peaks?', a: 'An intermediate.',
+    why: 'It is made in step 1 and used up in step 2, so it does not appear in the overall equation. In the exam diagram, C is the intermediate.' },
+
+  { id: '8c', slot: 8, q: 'You add more of a pure solid to an equilibrium. What happens?', a: 'Nothing. No shift.',
+    why: 'A pure solid is not in Q, so adding more of it does not change Q. Q still equals K, so the reaction has no reason to shift.' },
+  { id: '8d', slot: 8, q: 'You raise the pressure by making the volume smaller. Which way does it shift?', a: 'Toward the side with fewer moles of gas. Same number on both sides: no change.',
+    why: 'Example: {N2(g)} + {3H2(g)} ⇌ {2NH3(g)} has 4 mol of gas on the left and 2 on the right. Squeezing shifts it right, to fewer gas molecules.' },
+  { id: '8e', slot: 8, q: 'You raise the temperature. Which way does it shift?', a: 'Endothermic (ΔH > 0): right. Exothermic (ΔH < 0): left.',
+    why: 'Treat heat as a chemical. Endothermic: reactants + heat → products, so adding heat pushes right. Exothermic: heat is a product, so adding heat pushes left.' },
+  { id: '8f', slot: 8, q: 'Q is smaller than K. Which way does the reaction go?', a: 'Right, toward products. (Q larger than K: left.)',
+    why: 'Q smaller than K means there are too few products for equilibrium, so the reaction makes more of them.' },
+
+  { id: '9b', slot: 9, q: 'Which acids do you NOT split into ions in a net ionic equation?', a: 'Weak acids, like {H2S}, {H2CO3}, HF and HCN. Write them as whole molecules.',
+    why: 'A weak acid gives up only a few of its {H^+} in water, so it is mostly whole molecules. Only strong acids are split into ions.' },
+  { id: '9c', slot: 9, q: 'How do you get the conjugate base of an acid?', a: 'Take away one {H^+}: one less H, and the charge goes down by 1.',
+    why: 'Examples: HF → {F^-}. {H2O} → {OH^-}. {NH4^+} → {NH3}. The acid and its conjugate base are called a conjugate pair.' },
+  { id: '9e', slot: 9, q: 'What is the conjugate acid of {NH3}?', a: '{NH4^+}.',
+    why: 'Going the other way, add one {H^+}: one more H, and the charge goes up by 1 (0 → +1).' },
+
+  { id: '10a', slot: 10, q: 'How do you get K for an acid–base reaction from two Ka values?', a: 'K = Ka of the acid on the left ÷ Ka of the acid on the right.',
+    why: 'Example: HF + {CN^-} ⇌ {F^-} + HCN. Acid on the left: HF, Ka 6.8 × 10⁻⁴. Acid on the right: HCN, Ka 6.2 × 10⁻¹⁰. K = 6.8 × 10⁻⁴ ÷ 6.2 × 10⁻¹⁰ ≈ 1.1 × 10⁶.' },
+  { id: '10b', slot: 10, q: 'What does the size of K tell you?', a: 'K bigger than 1: product-favored. K smaller than 1: reactant-favored.',
+    why: 'K is roughly products ÷ reactants at equilibrium. Bigger than 1 means there are more products than reactants.' },
+  { id: '10c', slot: 10, q: 'Which side does an acid–base equilibrium favor?', a: 'The side with the weaker acid (the smaller Ka).',
+    why: 'The stronger acid gives its proton away and becomes the weaker one. In HF + {CN^-} ⇌ {F^-} + HCN, HCN is weaker, so the right side is favored.' },
+  { id: '10d', slot: 10, q: 'Several Ka values are listed. Which do you use?', a: 'Only the two acids that trade the proton: one on each side.',
+    why: 'Find the acid on the left (it loses {H^+}) and the acid it makes on the right (the base that gained {H^+}). Any other Ka in the list is a distractor.' },
+
+  { id: '11a', slot: 11, q: 'Name the six strong acids.', a: 'HCl, HBr, HI, {HNO3}, {HClO4} and {H2SO4}.',
+    why: 'These split 100% into ions in water. Every other acid you meet is weak. Memory trick: three hydrogen halides (not HF) and three oxyacids.' },
+  { id: '11c', slot: 11, q: 'How do you rank oxyacids of the same element, like the chlorine acids?', a: 'More O atoms → stronger acid: {HClO4} > {HClO2} > HClO.',
+    why: 'Extra O atoms pull electrons away from the O–H bond, so the {H^+} comes off more easily.' },
+  { id: '11d', slot: 11, q: 'How does an acid\'s strength relate to the strength of its conjugate base?', a: 'They are opposite: weaker acid → stronger conjugate base (smaller pKb).',
+    why: 'A weak acid holds on to its {H^+} tightly. So once it has lost it, its conjugate base grabs {H^+} back strongly. Example: HCN is weak, so {CN^-} is a fairly strong base.' },
+  { id: '11e', slot: 11, q: 'Which bases are the weakest?', a: 'The conjugate bases of strong acids, like {Cl^-}, {HSO4^-} and {NO3^-}.',
+    why: 'Strong acids give up {H^+} completely and never take it back. So their conjugate bases have almost no pull on {H^+}.' },
+  { id: '11f', slot: 11, q: 'Rank the intermolecular forces from strongest to weakest.', a: 'Hydrogen bonding > dipole–dipole > dispersion. Dispersion gets stronger with bigger molar mass.',
+    why: 'Hydrogen bonding: H attached to N, O or F, as in {H2O}, {NH3} and HF. Dipole–dipole: polar molecules. Dispersion: every molecule has it. Example: {I2} boils higher than {F2} because it is heavier.' },
+  { id: '11g', slot: 11, q: 'Molecules stick together more strongly. What happens to the liquid\'s properties?', a: 'Boiling point, ΔHvap, surface tension and viscosity go up. Vapor pressure goes down.',
+    why: 'Stronger attraction makes molecules harder to pull apart. More heat is needed to boil the liquid, and fewer molecules escape into the gas, so vapor pressure is lower.' },
+
+  { id: '12a', slot: 12, q: 'What is [{H^+}] in a strong acid?', a: 'The same as the acid\'s concentration.',
+    why: 'A strong acid splits completely, so every acid molecule gives one {H^+}. Example: 0.010 M HCl → [{H^+}] = 0.010 M → pH = 2.00.' },
+  { id: '12b', slot: 12, q: 'What is [{OH^-}] in a strong base like {Ba(OH)2}?', a: 'The base\'s concentration × the number of {OH^-} in its formula.',
+    why: 'Each {Ba(OH)2} releases two {OH^-}. Example: 0.050 M {Ba(OH)2} → [{OH^-}] = 0.10 M → pOH = 1.00 → pH = 13.00.' },
+  { id: '12c', slot: 12, q: 'How do you get Kb from pKb?', a: 'Kb = 10^(−pKb).',
+    why: 'pKb = −log Kb, so you undo the log. Example: pKb = 4.75 → Kb = 10^(−4.75) = 1.8 × 10⁻⁵.' },
+  { id: '12d', slot: 12, q: 'How do you find [{OH^-}] for a weak base?', a: '[{OH^-}] = √(Kb × concentration).',
+    why: 'This shortcut works because only a small part of a weak base reacts. Example: 0.10 M {NH3}, Kb = 1.8 × 10⁻⁵. √(1.8 × 10⁻⁶) = 1.34 × 10⁻³ M → pOH = 2.87 → pH = 11.13.' },
+  { id: '12e', slot: 12, q: 'You got a pH below 7 for a base. What went wrong?', a: 'You probably stopped at pOH. Finish with pH = 14.00 − pOH.',
+    why: 'A base always has pH above 7. −log[{OH^-}] gives pOH, not pH. Example: pOH 2.87 → pH = 14.00 − 2.87 = 11.13.' },
+  { id: '12f', slot: 12, q: 'How many decimal places should a pH have?', a: 'As many as the sig figs in the concentration.',
+    why: 'Example: [{H^+}] = 0.025 M has 2 sig figs, so pH = 1.60, with 2 decimal places. The digits before the decimal point only show the power of ten.' }
+];
 
 /* helpers */
 const num = (answer, o = {}) => ({ type: 'num', answer, tol: 0.02, ...o });
@@ -1809,22 +1953,41 @@ function energySVG(lv) {
 const STORE_KEY = 'exam3trainer.v1';
 /* Bump when exam ids are reassigned, so saved best scores don't attach to different papers. */
 const BANK = 2;
+/* stats: per slot, n questions graded and r fully right. cards: ids of flashcards marked known.
+   last: per exam id, the last finished attempt { t: time taken in ms, drafts, graded }, so it can be reviewed later. */
+const emptyStore = blind => ({ bank: BANK, best: {}, weak: {}, blind, stats: {}, cards: {}, last: {} });
 function loadStore() {
-  try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); return { bank: BANK, best: s.bank === BANK ? s.best || {} : {}, weak: s.weak || {}, blind: !!s.blind }; }
-  catch (e) { return { bank: BANK, best: {}, weak: {}, blind: false }; }
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY) || '{}'), same = s.bank === BANK;
+    return { ...emptyStore(!!s.blind), best: same ? s.best || {} : {}, weak: s.weak || {}, stats: s.stats || {}, cards: s.cards || {}, last: same ? s.last || {} : {} };
+  } catch (e) { return emptyStore(false); }
 }
 function saveStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S.store)); } catch (e) { /* storage unavailable */ } }
 
 /* ---------- state ----------
    blind: exam answers stay hidden until the whole paper is submitted (real-exam conditions).
    done: the run is finished; the sheet then shows graded questions for review.
-   t0/t1: exam start and finish times for the clock. */
+   t0/t1: exam start and finish times for the clock. pause: clock reading while an unfinished exam
+   is left open on the home page (0 while the clock runs).
+   deck: flashcard ids still to get right, current card first. deckAll: the ids the run started with.
+   deckMissed: ids missed at least once in this run. flip: the answer is showing. */
 const S = {
   view: 'home', mode: 'exam', examId: null, idx: 0, queue: [], label: '',
   drafts: {}, graded: {}, menu: null, formula: false, confirmReset: false, confirmSubmit: false,
-  blind: false, done: false, t0: 0, t1: 0,
+  blind: false, done: false, t0: 0, t1: 0, pause: 0,
+  deck: [], deckAll: [], deckMissed: [], deckLabel: '', flip: false,
+  briefSlots: [], briefLabel: '',
   store: loadStore()
 };
+/* The run in progress, saved so it survives a refresh or a closed tab (and live updates). */
+const SESSION_KEY = 'exam3trainer.session.v1';
+const KEEP = ['view', 'mode', 'examId', 'idx', 'queue', 'label', 'drafts', 'graded', 'formula', 'blind', 'done', 't0', 't1', 'pause', 'deck', 'deckAll', 'deckMissed', 'deckLabel', 'flip', 'briefSlots', 'briefLabel'];
+const snapshot = () => ({ bank: BANK, at: Date.now(), ...Object.fromEntries(KEEP.map(k => [k, S[k]])) });
+function saveSession() { try { localStorage.setItem(SESSION_KEY, JSON.stringify(snapshot())); } catch (e) { /* storage unavailable */ } }
+/* Flashcards are hidden for now: no entry points on the home page. Set to true to bring them back. */
+const SHOW_CARDS = false;
+const CARD = Object.fromEntries(CARDS.map(c => [c.id, c]));
+const knownCards = ids => ids.filter(id => S.store.cards[id]).length;
 /* A ref points into an exam or a topic-practice set; both share the same shape. */
 const examById = id => EXAMS.find(e => e.id === id) || DRILLS.find(e => e.id === id);
 const getQ = r => examById(r.e).questions.find(q => q.slot === r.s);
@@ -2003,7 +2166,8 @@ function renderPart(q, p, i, d, res, base) {
 function topbar() {
   const onSheet = S.view === 'sheet';
   const sheetActions = onSheet ? `<button type="button" class="btn btn--ghost btn--sm" data-act="restart">Restart</button>
-      <button type="button" class="btn btn--secondary btn--sm" data-act="home">Exit ${S.mode === 'exam' ? 'exam' : 'practice'}</button>` : '';
+      <button type="button" class="btn btn--secondary btn--sm" data-act="home">Exit ${S.mode === 'exam' ? 'exam' : 'practice'}</button>`
+    : S.view === 'cards' ? `<button type="button" class="btn btn--secondary btn--sm" data-act="home">Exit cards</button>` : '';
   return `<header class="topbar">
     <button type="button" class="brand" data-act="home"><span class="brand__title">Chemiterp</span><span class="brand__mark">CHEM 135 · Exam 3</span></button>
     ${S.view === 'home' ? `<div class="row"><span class="eyebrow" id="when-l">Exam answers</span><div class="choice" role="radiogroup" aria-labelledby="when-l">${[[false, 'After each question'], [true, 'At the end']].map(([b, txt]) =>
@@ -2036,7 +2200,7 @@ function homeView() {
     return `<div class="paper">
       <div class="paper__code">${e.code}</div>
       <div class="paper__meta"><span class="paper__title">${e.title}</span><span class="muted" style="font-size:var(--t-sm)">${e.note} · 12 questions · 100 pts</span></div>
-      <div class="paper__right">${best == null ? '<span class="badge">Not taken</span>' : `<span class="badge ${best >= 80 ? 'badge--ok' : best >= 60 ? 'badge--pen' : 'badge--bad'}">Best ${best}/100</span>`}
+      <div class="paper__right">${S.store.last[e.id] ? `<button type="button" class="btn btn--ghost btn--sm" data-act="review-exam" data-v="${e.id}" aria-label="Review your last attempt at ${e.code}">Review last</button>` : ''}${best == null ? '<span class="badge">Not taken</span>' : `<span class="badge ${best >= 80 ? 'badge--ok' : best >= 60 ? 'badge--pen' : 'badge--bad'}">Best ${best}/100</span>`}
         <button type="button" class="btn ${e === firstOpen ? 'btn--primary' : 'btn--secondary'} btn--sm" data-act="start" data-v="${e.id}">${best == null ? 'Start' : 'Retake'}</button></div>
     </div>`;
   }).join('');
@@ -2044,18 +2208,90 @@ function homeView() {
   const weakBlock = weak.length ? `<div class="weak">${weak.map(([s, n]) => `<button type="button" class="weak__row" data-act="practice-topic" data-v="${s}"><span>${SKILLS[s].name}</span><span class="badge badge--bad">${n} miss${n > 1 ? 'es' : ''}</span></button>`).join('')}</div>
       <button type="button" class="btn btn--secondary" data-act="practice-weak">Drill all</button>`
     : `<p class="muted" style="font-size:var(--t-sm)">Nothing yet. Topics you miss show up here. Click one to practice it.</p>`;
-  const topicMenu = `<div class="card"><div style="display:grid;gap:var(--s4)"><h2 style="font-size:var(--t-xl)">Practice a topic</h2><div class="weak weak--cols">
-      ${Object.entries(SKILLS).map(([s, k]) => `<button type="button" class="weak__row" data-act="practice-topic" data-v="${s}"><span>${k.name}</span><span class="mono muted">Q${s}</span></button>`).join('')}</div>
-      ${S.confirmReset ? `<button type="button" class="btn btn--danger btn--sm" style="justify-self:start" data-act="reset">Click again to erase scores</button>` : `<button type="button" class="btn btn--ghost btn--sm" style="justify-self:start" data-act="reset-ask">Reset saved scores</button>`}
+  /* Share of graded questions of one type that were fully right, as a badge. */
+  const rate = s => { const st = S.store.stats[s]; return st && st.n ? st.r / st.n : null; };
+  const topicRows = Object.entries(SKILLS).map(([s, k]) => {
+    const st = S.store.stats[s], p = rate(s), ids = CARDS.filter(c => c.slot === +s).map(c => c.id);
+    const badge = p == null ? '<span class="badge">Not tried</span>' : `<span class="badge ${p >= 0.8 ? 'badge--ok' : p >= 0.6 ? 'badge--pen' : 'badge--bad'}">${st.r}/${st.n} right</span>`;
+    return `<div class="weak__row topic"><button type="button" class="topic__name" data-act="practice-topic" data-v="${s}" aria-label="Practice ${esc(k.name)}"><span class="mono muted">Q${s}</span> ${k.name}</button>
+      <span class="row">${badge}${SHOW_CARDS ? `<button type="button" class="btn btn--ghost btn--sm" data-act="cards" data-v="${s}" aria-label="Flashcards for ${esc(k.name)}, ${knownCards(ids)} of ${ids.length} known">Cards ${knownCards(ids)}/${ids.length}</button>` : ''}</span></div>`;
+  }).join('');
+  const topicMenu = `<div class="card"><div style="display:grid;gap:var(--s4)"><h2 style="font-size:var(--t-xl)">Topics</h2>
+      <p class="muted" style="font-size:var(--t-sm)">Click a topic to practice it. The badge counts the questions of that type you got fully right, in exams and practice.</p>
+      <div class="weak">${topicRows}</div>
+      ${S.confirmReset ? `<button type="button" class="btn btn--danger btn--sm" style="justify-self:start" data-act="reset">Click again to erase progress</button>` : `<button type="button" class="btn btn--ghost btn--sm" style="justify-self:start" data-act="reset-ask">Reset saved progress</button>`}
     </div></div>`;
+  const allIds = CARDS.map(c => c.id), known = knownCards(allIds), todo = allIds.length - known;
+  const memorize = `<div class="card"><div style="display:grid;gap:var(--s4)"><h2 style="font-size:var(--t-xl)">Memorize</h2>
+      <p class="muted" style="font-size:var(--t-sm)">Flashcards for the facts the formula sheet does not give you. You know ${known} of ${allIds.length}.</p>
+      <div class="actions" style="padding-top:0">${todo ? `<button type="button" class="btn btn--secondary" data-act="cards" data-v="todo">Study the ${todo} I don't know</button>` : ''}
+        <button type="button" class="btn ${todo ? 'btn--ghost' : 'btn--secondary'}" data-act="cards" data-v="all">All cards</button></div></div></div>`;
+  const open = S.queue.length && !S.done;
+  const resume = open ? `<div class="notice" style="flex-wrap:wrap;align-items:center">${ICON.info}<span style="flex:1 1 200px">${S.mode === 'exam' ? 'Exam ' + examById(S.examId).code : 'Practice · ' + esc(S.label)} in progress: ${S.queue.filter(x => S.graded[keyOf(x)] || answered(x)).length} of ${S.queue.length} answered.</span>
+      <span class="row"><button type="button" class="btn btn--primary btn--sm" data-act="resume">Resume</button><button type="button" class="btn btn--ghost btn--sm" data-act="discard">Discard</button></span></div>` : '';
+  const taken = EXAMS.filter(e => S.store.best[e.id] != null).length;
+  const strong = Object.keys(SKILLS).filter(s => rate(s) >= 0.8).length;
   return `${topbar()}<main class="home">
     <section class="main-col">
+      ${resume}
+      <p class="eyebrow">Exams taken ${taken}/${EXAMS.length} · Topics at 80%+ ${strong}/12${SHOW_CARDS ? ` · Cards known ${known}/${allIds.length}` : ''}</p>
       <div class="papers">${papers}</div>
       ${topicMenu}
     </section>
     <aside class="side">
+      ${SHOW_CARDS ? memorize : ''}
       <div class="card"><div style="display:grid;gap:var(--s4)"><h2 style="font-size:var(--t-xl)">Need more work</h2>${weakBlock}</div></div>
     </aside>
+  </main>`;
+}
+/* Before a practice run: per topic, the rules from SKILLS, then the CARDS items as tap-to-reveal self-checks. */
+function briefView() {
+  const many = S.briefSlots.length > 1;
+  const begin = `<button type="button" class="btn btn--primary" data-act="begin">Start questions</button>`;
+  const topics = S.briefSlots.map(s => {
+    const k = SKILLS[s], checks = CARDS.filter(c => c.slot === s);
+    return `<section class="brief">
+      <header class="sheet__head"><div class="sheet__num"><span aria-hidden="true">${pad2(s)}</span><small>Question ${s} · ${k.name}</small></div></header>
+      <div class="rules"><h3>Things to know</h3><ul>${k.rules.map(r => `<li><span>${rich(r)}</span></li>`).join('')}</ul></div>
+      ${checks.length ? `<div class="brief__checks"><h3>Check yourself</h3><p class="muted" style="font-size:var(--t-sm)">Answer in your head, then open it to check.</p>
+        ${checks.map(c => `<details class="check"><summary>${rich(c.q)}</summary><div class="check__a"><p>${rich(c.a)}</p><p class="muted">${rich(c.why)}</p></div></details>`).join('')}</div>` : ''}
+    </section>`;
+  }).join('');
+  return `${topbar()}<main class="sheet">
+    <div style="display:grid;gap:var(--s3)"><span class="eyebrow">Practice · ${esc(S.briefLabel)}</span>
+      <h1 style="font-size:var(--t-2xl)">Before you start</h1>
+      <p class="muted">Go over what you need to know${many ? ` for these ${S.briefSlots.length} topics` : ''}, then try the questions.</p>
+      ${many ? `<div class="actions">${begin}</div>` : ''}</div>
+    ${topics}
+    <div class="actions">${begin}<button type="button" class="btn btn--ghost" data-act="home">Back</button></div>
+  </main>`;
+}
+function cardsView() {
+  const n = S.deckAll.length, missed = S.deckMissed.length;
+  if (!S.deck.length) {
+    return `${topbar()}<main style="display:grid;gap:var(--s6);max-width:820px">
+      <div style="display:grid;gap:var(--s3)"><span class="eyebrow">Cards · ${esc(S.deckLabel)}</span>
+        <h1 style="font-size:var(--t-2xl)">${n} card${n === 1 ? '' : 's'} done</h1>
+        <p class="muted">${missed ? `${missed} needed a repeat.` : 'You knew every card the first time.'}</p>
+        <div class="actions">${missed ? `<button type="button" class="btn btn--primary" data-act="cards" data-v="missed">Repeat the ${missed} I missed</button>` : ''}
+          <button type="button" class="btn btn--secondary" data-act="cards" data-v="again">Whole deck again</button>
+          <button type="button" class="btn ${missed ? 'btn--ghost' : 'btn--primary'}" data-act="home">Home</button></div></div>
+    </main>`;
+  }
+  const c = CARD[S.deck[0]];
+  return `${topbar()}<main class="sheet">
+    <header class="sheet__head">
+      <div class="sheet__num"><span aria-hidden="true">${pad2(c.slot)}</span><small>${SKILLS[c.slot].name}</small></div>
+      <div class="sheet__meta">Cards · ${esc(S.deckLabel)} · <span class="mono">${S.deck.length} left</span></div>
+    </header>
+    <section class="card flash" aria-live="polite">
+      <p class="flash__q">${rich(c.q)}</p>
+      ${S.flip ? `<div class="flash__a"><p>${rich(c.a)}</p><div class="flash__why"><span class="eyebrow">Why</span><p>${rich(c.why)}</p></div></div>` : ''}
+    </section>
+    <div class="actions">${S.flip
+      ? `<button type="button" class="btn btn--secondary" data-act="card-miss">Missed it</button><button type="button" class="btn btn--primary" data-act="card-ok">Got it</button>`
+      : `<button type="button" class="btn btn--primary" data-act="flip">Show answer</button>`}</div>
+    <p class="muted" style="font-size:var(--t-sm)">Say the answer first, then check. A missed card comes back until you get it. Keys: Space shows the answer, 1 = missed it, 2 = got it.</p>
   </main>`;
 }
 function sheetView() {
@@ -2160,12 +2396,13 @@ function practiceDoneView() {
 /* ---------- flow ---------- */
 const root = document.getElementById('app');
 function render() {
-  root.innerHTML = S.view === 'home' ? homeView() : S.view === 'sheet' ? sheetView() : S.view === 'results' ? resultsView() : practiceDoneView();
+  root.innerHTML = S.view === 'home' ? homeView() : S.view === 'sheet' ? sheetView() : S.view === 'results' ? resultsView() : S.view === 'cards' ? cardsView() : S.view === 'brief' ? briefView() : practiceDoneView();
+  saveSession();
 }
 function go(view, scrollTop = true) { S.view = view; S.menu = null; S.confirmReset = false; S.confirmSubmit = false; render(); if (scrollTop) window.scrollTo(0, 0); }
 function startExam(id) {
   S.mode = 'exam'; S.examId = id; S.idx = 0; S.label = '';
-  S.blind = S.store.blind; S.done = false; S.t0 = Date.now(); S.t1 = 0;
+  S.blind = S.store.blind; S.done = false; S.t0 = Date.now(); S.t1 = 0; S.pause = 0;
   S.queue = examById(id).questions.map(q => ({ e: id, s: q.slot }));
   S.queue.forEach(r => { delete S.drafts[keyOf(r)]; delete S.graded[keyOf(r)]; });
   go('sheet');
@@ -2180,11 +2417,22 @@ function startPractice(slotLists, label) {
   S.queue = q.slice(0, 20).map(r => ({ ...r, n: practiceRun }));
   go('sheet');
 }
+/* Reopens the last finished attempt at an exam on its results page, with every question reviewable. */
+function reviewExam(id) {
+  const last = S.store.last[id];
+  if (!last) { go('home'); return; }
+  S.mode = 'exam'; S.examId = id; S.idx = 0; S.label = ''; S.blind = false; S.done = true; S.t0 = 0; S.t1 = last.t; S.pause = 0;
+  S.queue = examById(id).questions.map(q => ({ e: id, s: q.slot }));
+  S.queue.forEach(r => { const k = keyOf(r); S.drafts[k] = last.drafts[k]; S.graded[k] = last.graded[k]; });
+  go('results');
+}
 function restart() {
   if (S.mode === 'exam') { startExam(S.examId); return; }
   S.queue.forEach(r => { delete S.drafts[keyOf(r)]; delete S.graded[keyOf(r)]; });
   S.idx = 0; S.done = false; go('sheet');
 }
+/* Practice opens with the things to know for its topics. The run in progress is untouched until Start questions. */
+function showBrief(slots, label) { S.briefSlots = slots; S.briefLabel = label; go('brief'); }
 /* Practice draws only from DRILLS, so it never repeats an exam question. */
 const refsFor = slot => DRILLS.map(d => ({ e: d.id, s: +slot }));
 function grade(r) {
@@ -2192,6 +2440,25 @@ function grade(r) {
   S.graded[keyOf(r)] = res;
   const w = S.store.weak;
   if (!res.allOk) w[q.slot] = (w[q.slot] || 0) + 1; else if (w[q.slot]) w[q.slot] = Math.max(0, w[q.slot] - 1);
+  const st = S.store.stats[q.slot] || (S.store.stats[q.slot] = { n: 0, r: 0 });
+  st.n++; if (res.allOk) st.r++;
+}
+/* Flashcards. which: 'all', 'todo' (not marked known), 'missed' / 'again' (from the run just finished) or a slot. */
+function startCards(which) {
+  const all = CARDS.map(c => c.id);
+  const ids = which === 'all' ? all : which === 'todo' ? all.filter(id => !S.store.cards[id])
+    : which === 'missed' ? S.deckMissed : which === 'again' ? S.deckAll : CARDS.filter(c => c.slot === +which).map(c => c.id);
+  if (!ids.length) { go('home'); return; }
+  if (which === 'all') S.deckLabel = 'All cards'; else if (which === 'todo') S.deckLabel = 'Cards I don\'t know'; else if (SKILLS[which]) S.deckLabel = SKILLS[which].name;
+  S.deckAll = ids.slice(); S.deck = shuffle(ids); S.deckMissed = []; S.flip = false;
+  go('cards');
+}
+/* Got it: the card is known and leaves the deck. Missed it: it goes to the back and comes round again. */
+function rateCard(ok) {
+  const id = S.deck.shift();
+  if (ok) S.store.cards[id] = 1;
+  else { delete S.store.cards[id]; S.deck.push(id); if (!S.deckMissed.includes(id)) S.deckMissed.push(id); }
+  S.flip = false; saveStore(); render();
 }
 function check() {
   grade(cur());
@@ -2220,6 +2487,8 @@ function finish() {
     const total = sessionRows().reduce((a, x) => a + x.g.pts, 0);
     const prev = S.store.best[S.examId];
     if (prev == null || total > prev) S.store.best[S.examId] = total;
+    const pick = o => Object.fromEntries(S.queue.map(r => [keyOf(r), o[keyOf(r)]]));
+    S.store.last[S.examId] = { t: S.t1 - S.t0, drafts: pick(S.drafts), graded: pick(S.graded) };
     saveStore(); go('results');
   } else { saveStore(); go('practiceDone'); }
 }
@@ -2235,8 +2504,15 @@ root.addEventListener('click', ev => {
   const act = t.dataset.act, v = t.dataset.v;
   if (act !== 'menu' && act !== 'reset-ask' && S.menu && !t.closest('.menu__panel')) { S.menu = null; S.confirmReset = false; }
   switch (act) {
-    case 'home': go('home'); break;
+    case 'home': if (S.view === 'sheet' && S.mode === 'exam' && !S.done) S.pause = Date.now() - S.t0; go('home'); break;
+    case 'resume': if (S.pause) { S.t0 = Date.now() - S.pause; S.pause = 0; } go('sheet'); break;
+    case 'discard': S.queue = []; S.drafts = {}; S.graded = {}; S.idx = 0; S.pause = 0; render(); break;
+    case 'cards': startCards(v); break;
+    case 'flip': S.flip = true; render(); break;
+    case 'card-ok': rateCard(true); break;
+    case 'card-miss': rateCard(false); break;
     case 'start': startExam(v); break;
+    case 'review-exam': reviewExam(v); break;
     case 'restart': restart(); break;
     case 'menu': S.menu = S.menu === v ? null : v; S.confirmReset = false; render(); break;
     case 'formula': S.formula = !S.formula; render(); break;
@@ -2251,16 +2527,17 @@ root.addEventListener('click', ev => {
     case 'blind': S.store.blind = v === '1'; saveStore(); render(); break;
     case 'practice-missed': {
       const slots = [...new Set(sessionRows().filter(x => !x.g.allOk).map(x => x.q.slot))];
-      startPractice(slots.map(s => refsFor(s)), 'Missed on ' + examById(S.examId).code); break;
+      showBrief(slots, 'Missed on ' + examById(S.examId).code); break;
     }
     case 'practice-weak': {
       const slots = Object.entries(S.store.weak).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([s]) => +s);
-      if (slots.length) startPractice(slots.map(s => refsFor(s)), 'Need more work'); else go('home');
+      if (slots.length) showBrief(slots, 'Need more work'); else go('home');
       break;
     }
-    case 'practice-topic': startPractice([refsFor(v)], SKILLS[v].name); break;
+    case 'practice-topic': showBrief([+v], SKILLS[v].name); break;
+    case 'begin': startPractice(S.briefSlots.map(s => refsFor(s)), S.briefLabel); break;
     case 'reset-ask': S.confirmReset = true; render(); break;
-    case 'reset': S.store = { bank: BANK, best: {}, weak: {}, blind: S.store.blind }; saveStore(); S.menu = null; S.confirmReset = false; render(); break;
+    case 'reset': S.store = emptyStore(S.store.blind); saveStore(); S.menu = null; S.confirmReset = false; render(); break;
   }
 });
 function onField(ev) {
@@ -2273,6 +2550,7 @@ function onField(ev) {
     case 'exp': d[pi][+el.dataset.si] = el.value.trim(); break;
     case 'pair': d[pi][el.dataset.k] = el.value === '' ? null : +el.value; break;
   }
+  saveSession();
 }
 root.addEventListener('input', onField);
 root.addEventListener('change', onField);
@@ -2285,14 +2563,35 @@ root.addEventListener('keydown', ev => {
   }
 });
 
-/* ---------- boot (keeps progress across live updates) ---------- */
+/* Flashcard keys work without focus on a button: Space or Enter shows the answer, 1 = missed it, 2 = got it. */
+document.addEventListener('keydown', ev => {
+  if (S.view !== 'cards' || !S.deck.length || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.key === ' ' || ev.key === 'Enter') {
+    if (ev.target.closest && ev.target.closest('button')) return;
+    ev.preventDefault();
+    if (!S.flip) { S.flip = true; render(); }
+  } else if (S.flip && (ev.key === '1' || ev.key === '2')) rateCard(ev.key === '2');
+});
+window.addEventListener('pagehide', saveSession);
+
+/* ---------- boot (keeps the run in progress across refreshes, closed tabs and live updates) ---------- */
 function start(data) {
-  if (data && data.s) {
-    try { const keep = data.s; Object.assign(S, keep, { store: loadStore(), menu: null }); } catch (e) { /* ignore */ }
-  }
+  let keep = data && data.s;
+  if (!keep) { try { keep = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { /* storage unavailable */ } }
+  try {
+    if (keep && keep.bank === BANK && keep.queue.every(r => getQ(r))) {
+      KEEP.forEach(k => { if (k in keep) S[k] = keep[k]; });
+      S.deck = S.deck.filter(id => CARD[id]); S.deckAll = S.deckAll.filter(id => CARD[id]); S.deckMissed = S.deckMissed.filter(id => CARD[id]);
+      /* Time away from the page does not count on the exam clock. */
+      if (S.mode === 'exam' && S.queue.length && !S.done && !S.pause) S.t0 += Date.now() - keep.at;
+      if (S.view !== 'home' && S.view !== 'cards' && S.view !== 'brief' && !S.queue.length) S.view = 'home';
+      if (S.view === 'brief' && !S.briefSlots.every(s => SKILLS[s])) S.view = 'home';
+      if (S.view === 'cards' && !SHOW_CARDS) S.view = 'home';
+    }
+  } catch (e) { /* a saved run that no longer fits the question bank is dropped */ }
   render();
 }
-window.claude?.hot?.snapshot?.(() => ({ s: { view: S.view, mode: S.mode, examId: S.examId, idx: S.idx, queue: S.queue, label: S.label, drafts: S.drafts, graded: S.graded, formula: S.formula, blind: S.blind, done: S.done, t0: S.t0, t1: S.t1 } }));
+window.claude?.hot?.snapshot?.(() => ({ s: snapshot() }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 </script>
 </body></html>

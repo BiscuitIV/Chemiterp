@@ -7,19 +7,23 @@ Open `chemiterp.html` in any browser. It is one self-contained file and needs no
 The single HTML file is built from three source files in `src/`:
 
 - `src/data.js` holds the question bank: `SKILLS` (topic names and "rules to remember"), `EXAMS` (5 exams x 12 questions, with answers, mistake messages and worked steps) and `DRILLS` (5 topic-practice sets x 12 questions, used only by practice mode, so practice never repeats an exam question).
-- `src/app.js` holds the app logic: rendering, grading, practice mode and saved progress.
+- `src/app.js` holds the app logic: rendering, grading, practice mode, flashcards and saved progress (scores, topic stats, known cards and the run in progress).
 - `src/head.html` holds the title and all CSS. Design tokens are in `:root` at the top.
 
 Rebuild after editing (macOS/Linux):
 
 ```sh
-{ echo '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'; \
+{ echo '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'; \
   sed 's#</style>#</style></head><body>#' src/head.html; \
-  echo '<div id="app" class="app"></div><script>'; cat src/data.js; echo; cat src/app.js; \
-  echo '</script></body></html>'; } > chemiterp.html
+  echo '<div id="app" class="app"></div>'; echo '<script>'; cat src/data.js; echo; cat src/app.js; \
+  echo '</script>'; echo '</body></html>'; } > chemiterp.html
 ```
 
-Or skip the build and edit `chemiterp.html` directly.
+On Windows, run it in Git Bash.
+
+## Flashcards
+
+`CARDS` in `src/data.js` is the Memorize deck: `{ id, slot, q, a, why }`. `a` is the short answer to memorize; `why` explains it in plain words with a worked example. Add only facts the exam's formula sheet does not give. Give each new card a new `id`; ids are saved in the browser to remember which cards a student knows.
 
 ## Writing questions
 

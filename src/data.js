@@ -70,6 +70,130 @@ const SKILLS = {
     'A base must end with pH > 7. If you got pH < 7, you probably stopped at pOH.'] }
 };
 
+/* ---------- Flashcards: what to know by heart ----------
+   Only facts the exam's formula sheet does not give. `slot` links a card to its topic in SKILLS.
+   q: the question. a: the short answer to memorize. why: the reason and a worked example, shown with the answer.
+   Ids are saved in localStorage, so keep them stable: add new ids, never reuse an old one. */
+const CARDS = [
+  { id: '1a', slot: 1, q: 'A formation reaction makes how many moles of the compound?', a: 'Exactly 1 mol.',
+    why: 'ΔH°f is defined as the heat to make 1 mol of the compound from its elements. So the compound gets a coefficient of 1, and the elements often get fractions. Example: ½ {N2(g)} + 3/2 {H2(g)} → {NH3(g)}.' },
+  { id: '1b', slot: 1, q: 'Which elements are gases made of two-atom molecules in their standard state?', a: '{H2(g)}, {N2(g)}, {O2(g)}, {F2(g)} and {Cl2(g)}.',
+    why: 'These atoms are more stable paired up, so the pure element is a two-atom molecule. Write {O2(g)}, never O(g), in a formation reaction.' },
+  { id: '1f', slot: 1, q: 'How do you find the number in front of each element in a formation reaction?', a: 'Atoms of that element in the compound ÷ atoms in one molecule of the element.',
+    why: 'Example, {H2SO4(l)}: 2 H atoms ÷ 2 per {H2} = 1 {H2}. 1 S atom ÷ 8 per {S8} = ⅛ {S8}. 4 O atoms ÷ 2 per {O2} = 2 {O2}. So {H2(g)} + ⅛ {S8(s)} + {2O2(g)} → {H2SO4(l)}.' },
+
+  { id: '2a', slot: 2, q: 'ΔH°rxn is the heat for how much reaction?', a: 'For the moles shown by the coefficients, with the equation exactly as written.',
+    why: 'Example: {2H2(g)} + {O2(g)} → {2H2O(l)}, ΔH°rxn = −572 kJ. The −572 kJ is for 2 mol of water. For 1 mol of water it is half: −286 kJ.' },
+  { id: '2b', slot: 2, q: 'You are given grams of one substance. How do you get the heat?', a: 'Grams → moles of that substance → × (ΔH°rxn ÷ its coefficient).',
+    why: 'Example: {Fe2O3} + 3CO → 2Fe + {3CO2}, ΔH°rxn = −24.8 kJ. 25.00 g Fe ÷ 55.845 g/mol = 0.4477 mol. 0.4477 × (−24.8 ÷ 2) = −5.55 kJ.' },
+  { id: '2c', slot: 2, q: 'What does the sign of ΔH tell you?', a: 'Negative: exothermic, heat is given off. Positive: endothermic, heat is taken in.',
+    why: 'Burning fuel gives off heat, so ΔH < 0. Melting ice takes in heat, so ΔH > 0. If ΔH°rxn is negative, your answer for any amount is negative too.' },
+  { id: '2d', slot: 2, q: 'The equation makes 2 mol of a product. What is the heat for 1 mol of it?', a: 'ΔH°rxn ÷ 2.',
+    why: 'The equation\'s ΔH is for all the moles in it. Divide by the coefficient to get the heat per mole, then multiply by the moles you have.' },
+
+  { id: '3a', slot: 3, q: 'What is ΔH°f of an element in its standard state?', a: 'Zero.',
+    why: 'ΔH°f is the heat to make a substance from its elements. Making {O2(g)} from {O2(g)} changes nothing, so it is 0. Careful: O(g) and {O3(g)} are not the standard state, so they are not 0.' },
+  { id: '3b', slot: 3, q: 'When you add up ΔH°f values, what do you do with the coefficients?', a: 'Multiply each ΔH°f by its coefficient first.',
+    why: 'The table gives heat per mole. If the equation has {2SO2(g)}, use 2 × (−296.8) = −593.6 kJ.' },
+  { id: '3c', slot: 3, q: 'Do {H2O(l)} and {H2O(g)} have the same ΔH°f?', a: 'No. Use the value for the state written in the equation.',
+    why: 'Water vapor holds more energy than liquid water. {H2O(l)} is −285.8 kJ/mol and {H2O(g)} is −241.8 kJ/mol.' },
+  { id: '3d', slot: 3, q: 'Which comes first in the subtraction: products or reactants?', a: 'Products − reactants.',
+    why: 'Think "end minus start", like any change. Subtracting the other way gives the right number with the wrong sign.' },
+
+  { id: '4a', slot: 4, q: 'Which units must you use with R = 0.082057 in PV = nRT?', a: 'Liters, atmospheres and kelvin.',
+    why: 'R\'s units are L·atm/(mol·K), so the other numbers must match. Example: 250 mL = 0.250 L, and 25 °C = 298.15 K.' },
+  { id: '4b', slot: 4, q: 'To get the total moles of a gas mixture, which pressure do you use?', a: 'The total pressure.',
+    why: 'Every molecule in the mixture adds to the pressure. So total pressure goes with total moles: n(total) = P(total)·V ÷ (RT).' },
+  { id: '4d', slot: 4, q: 'A mixture has two gases and only one partial pressure is given. What is the other?', a: 'Total pressure − the given partial pressure.',
+    why: 'Partial pressures add up to the total (Dalton\'s law). Example: 1.20 atm total − 0.45 atm He = 0.75 atm {CO2}.' },
+  { id: '4e', slot: 4, q: 'How do you get the mass of a gas mixture?', a: 'Moles of each gas = χ × total moles. Then add (moles × molar mass) for each gas.',
+    why: 'Example: 0.1226 mol total, χ(He) = 0.375, χ({CO2}) = 0.625. He: 0.0460 mol × 4.003 = 0.184 g. {CO2}: 0.0766 mol × 44.01 = 3.37 g. Total: 3.56 g.' },
+
+  { id: '5a', slot: 5, q: 'A plot of [A] against time is a straight line. What is the order?', a: 'Zero order.',
+    why: 'In a zero-order reaction, the same amount of A is used up every second, so [A] drops in a straight line.' },
+  { id: '5b', slot: 5, q: 'A plot of ln[A] against time is a straight line. What is the order?', a: 'First order.',
+    why: 'In a first-order reaction, the same fraction of A is used up every second, so [A] itself curves. Taking ln of [A] turns that curve into a straight line.' },
+  { id: '5c', slot: 5, q: 'A plot of 1/[A] against time is a straight line. What is the order?', a: 'Second order.',
+    why: 'For second order, 1/[A] grows steadily with time. That line goes up, unlike the other two plots.' },
+  { id: '5d', slot: 5, q: 'How do you get k from the slope of the straight line?', a: 'Zero and first order: k = −slope. Second order: k = slope.',
+    why: 'The [A] and ln[A] lines go down, so their slope is negative and you flip the sign. Example: slope −2.20 × 10⁻⁴ → k = 2.20 × 10⁻⁴. The 1/[A] line goes up, so k is the slope itself.' },
+  { id: '5f', slot: 5, q: 'Can a rate constant k be negative?', a: 'No. k is always positive.',
+    why: 'k measures how fast the reaction goes, so it cannot be below zero. The minus sign of a falling line comes from [A] going down, not from k.' },
+
+  { id: '6a', slot: 6, q: 'Where do the exponents (orders) in a rate law come from?', a: 'From experiments or from the problem. Never from the coefficients of the equation.',
+    why: 'Example: 2A + B → C could have rate = k[A][B]². The 2 in front of A does not make A second order. Only the data or the problem tells you.' },
+  { id: '6b', slot: 6, q: 'How do you find the new rate when concentrations change?', a: 'Raise each concentration change to its order, then multiply them.',
+    why: 'Example: rate = k[A]²[B]. Double A and triple B: 2² × 3 = 12, so the rate is 12 times faster.' },
+  { id: '6c', slot: 6, q: 'You double the concentration of a second-order species. What happens to the rate?', a: 'It is 4 times faster.',
+    why: 'Second order means the rate goes with [A]². Doubling gives 2² = 4.' },
+  { id: '6d', slot: 6, q: 'You halve the concentration of a first-order species. What happens to the rate?', a: 'It is half as fast.',
+    why: 'First order means the rate goes with [A] itself. ½ the concentration gives ½ the rate.' },
+  { id: '6e', slot: 6, q: 'You double the concentration of a zero-order species. What happens to the rate?', a: 'Nothing.',
+    why: 'Zero order means the rate goes with [A]⁰, and anything to the power 0 is 1. The rate does not depend on that species.' },
+  { id: '6f', slot: 6, q: 'rate = k[{H^+}][{Br^-}]. You double the concentration of HBr. What happens to the rate?', a: 'It is 4 times faster.',
+    why: 'HBr is a strong acid, so it splits fully into {H^+} and {Br^-}. Doubling HBr doubles both, and 2 × 2 = 4.' },
+
+  { id: '7a', slot: 7, q: 'How do you tell exothermic from endothermic on an energy diagram?', a: 'Products lower than reactants: exothermic. Products higher: endothermic.',
+    why: 'ΔH = energy of products − energy of reactants. Ending lower means the energy difference was given off as heat.' },
+  { id: '7b', slot: 7, q: 'What is the barrier (activation energy) of a step on an energy diagram?', a: 'Forward: the peak minus the valley on its left. Reverse: the same peak minus the valley on its right.',
+    why: 'Each peak is a transition state (TS). Going forward you start in the left valley and climb to the peak. Going backward you start in the right valley and climb the same peak.' },
+  { id: '7d', slot: 7, q: 'Which transition state controls the overall rate?', a: 'The one with the biggest climb from the lowest valley before it. Usually that is the highest peak.',
+    why: 'The overall reaction can only go as fast as its slowest step, like a traffic jam. The slowest step is the hardest climb.' },
+  { id: '7e', slot: 7, q: 'On a two-step energy diagram, what is the valley between the two peaks?', a: 'An intermediate.',
+    why: 'It is made in step 1 and used up in step 2, so it does not appear in the overall equation. In the exam diagram, C is the intermediate.' },
+
+  { id: '8c', slot: 8, q: 'You add more of a pure solid to an equilibrium. What happens?', a: 'Nothing. No shift.',
+    why: 'A pure solid is not in Q, so adding more of it does not change Q. Q still equals K, so the reaction has no reason to shift.' },
+  { id: '8d', slot: 8, q: 'You raise the pressure by making the volume smaller. Which way does it shift?', a: 'Toward the side with fewer moles of gas. Same number on both sides: no change.',
+    why: 'Example: {N2(g)} + {3H2(g)} ⇌ {2NH3(g)} has 4 mol of gas on the left and 2 on the right. Squeezing shifts it right, to fewer gas molecules.' },
+  { id: '8e', slot: 8, q: 'You raise the temperature. Which way does it shift?', a: 'Endothermic (ΔH > 0): right. Exothermic (ΔH < 0): left.',
+    why: 'Treat heat as a chemical. Endothermic: reactants + heat → products, so adding heat pushes right. Exothermic: heat is a product, so adding heat pushes left.' },
+  { id: '8f', slot: 8, q: 'Q is smaller than K. Which way does the reaction go?', a: 'Right, toward products. (Q larger than K: left.)',
+    why: 'Q smaller than K means there are too few products for equilibrium, so the reaction makes more of them.' },
+
+  { id: '9b', slot: 9, q: 'Which acids do you NOT split into ions in a net ionic equation?', a: 'Weak acids, like {H2S}, {H2CO3}, HF and HCN. Write them as whole molecules.',
+    why: 'A weak acid gives up only a few of its {H^+} in water, so it is mostly whole molecules. Only strong acids are split into ions.' },
+  { id: '9c', slot: 9, q: 'How do you get the conjugate base of an acid?', a: 'Take away one {H^+}: one less H, and the charge goes down by 1.',
+    why: 'Examples: HF → {F^-}. {H2O} → {OH^-}. {NH4^+} → {NH3}. The acid and its conjugate base are called a conjugate pair.' },
+  { id: '9e', slot: 9, q: 'What is the conjugate acid of {NH3}?', a: '{NH4^+}.',
+    why: 'Going the other way, add one {H^+}: one more H, and the charge goes up by 1 (0 → +1).' },
+
+  { id: '10a', slot: 10, q: 'How do you get K for an acid–base reaction from two Ka values?', a: 'K = Ka of the acid on the left ÷ Ka of the acid on the right.',
+    why: 'Example: HF + {CN^-} ⇌ {F^-} + HCN. Acid on the left: HF, Ka 6.8 × 10⁻⁴. Acid on the right: HCN, Ka 6.2 × 10⁻¹⁰. K = 6.8 × 10⁻⁴ ÷ 6.2 × 10⁻¹⁰ ≈ 1.1 × 10⁶.' },
+  { id: '10b', slot: 10, q: 'What does the size of K tell you?', a: 'K bigger than 1: product-favored. K smaller than 1: reactant-favored.',
+    why: 'K is roughly products ÷ reactants at equilibrium. Bigger than 1 means there are more products than reactants.' },
+  { id: '10c', slot: 10, q: 'Which side does an acid–base equilibrium favor?', a: 'The side with the weaker acid (the smaller Ka).',
+    why: 'The stronger acid gives its proton away and becomes the weaker one. In HF + {CN^-} ⇌ {F^-} + HCN, HCN is weaker, so the right side is favored.' },
+  { id: '10d', slot: 10, q: 'Several Ka values are listed. Which do you use?', a: 'Only the two acids that trade the proton: one on each side.',
+    why: 'Find the acid on the left (it loses {H^+}) and the acid it makes on the right (the base that gained {H^+}). Any other Ka in the list is a distractor.' },
+
+  { id: '11a', slot: 11, q: 'Name the six strong acids.', a: 'HCl, HBr, HI, {HNO3}, {HClO4} and {H2SO4}.',
+    why: 'These split 100% into ions in water. Every other acid you meet is weak. Memory trick: three hydrogen halides (not HF) and three oxyacids.' },
+  { id: '11c', slot: 11, q: 'How do you rank oxyacids of the same element, like the chlorine acids?', a: 'More O atoms → stronger acid: {HClO4} > {HClO2} > HClO.',
+    why: 'Extra O atoms pull electrons away from the O–H bond, so the {H^+} comes off more easily.' },
+  { id: '11d', slot: 11, q: 'How does an acid\'s strength relate to the strength of its conjugate base?', a: 'They are opposite: weaker acid → stronger conjugate base (smaller pKb).',
+    why: 'A weak acid holds on to its {H^+} tightly. So once it has lost it, its conjugate base grabs {H^+} back strongly. Example: HCN is weak, so {CN^-} is a fairly strong base.' },
+  { id: '11e', slot: 11, q: 'Which bases are the weakest?', a: 'The conjugate bases of strong acids, like {Cl^-}, {HSO4^-} and {NO3^-}.',
+    why: 'Strong acids give up {H^+} completely and never take it back. So their conjugate bases have almost no pull on {H^+}.' },
+  { id: '11f', slot: 11, q: 'Rank the intermolecular forces from strongest to weakest.', a: 'Hydrogen bonding > dipole–dipole > dispersion. Dispersion gets stronger with bigger molar mass.',
+    why: 'Hydrogen bonding: H attached to N, O or F, as in {H2O}, {NH3} and HF. Dipole–dipole: polar molecules. Dispersion: every molecule has it. Example: {I2} boils higher than {F2} because it is heavier.' },
+  { id: '11g', slot: 11, q: 'Molecules stick together more strongly. What happens to the liquid\'s properties?', a: 'Boiling point, ΔHvap, surface tension and viscosity go up. Vapor pressure goes down.',
+    why: 'Stronger attraction makes molecules harder to pull apart. More heat is needed to boil the liquid, and fewer molecules escape into the gas, so vapor pressure is lower.' },
+
+  { id: '12a', slot: 12, q: 'What is [{H^+}] in a strong acid?', a: 'The same as the acid\'s concentration.',
+    why: 'A strong acid splits completely, so every acid molecule gives one {H^+}. Example: 0.010 M HCl → [{H^+}] = 0.010 M → pH = 2.00.' },
+  { id: '12b', slot: 12, q: 'What is [{OH^-}] in a strong base like {Ba(OH)2}?', a: 'The base\'s concentration × the number of {OH^-} in its formula.',
+    why: 'Each {Ba(OH)2} releases two {OH^-}. Example: 0.050 M {Ba(OH)2} → [{OH^-}] = 0.10 M → pOH = 1.00 → pH = 13.00.' },
+  { id: '12c', slot: 12, q: 'How do you get Kb from pKb?', a: 'Kb = 10^(−pKb).',
+    why: 'pKb = −log Kb, so you undo the log. Example: pKb = 4.75 → Kb = 10^(−4.75) = 1.8 × 10⁻⁵.' },
+  { id: '12d', slot: 12, q: 'How do you find [{OH^-}] for a weak base?', a: '[{OH^-}] = √(Kb × concentration).',
+    why: 'This shortcut works because only a small part of a weak base reacts. Example: 0.10 M {NH3}, Kb = 1.8 × 10⁻⁵. √(1.8 × 10⁻⁶) = 1.34 × 10⁻³ M → pOH = 2.87 → pH = 11.13.' },
+  { id: '12e', slot: 12, q: 'You got a pH below 7 for a base. What went wrong?', a: 'You probably stopped at pOH. Finish with pH = 14.00 − pOH.',
+    why: 'A base always has pH above 7. −log[{OH^-}] gives pOH, not pH. Example: pOH 2.87 → pH = 14.00 − 2.87 = 11.13.' },
+  { id: '12f', slot: 12, q: 'How many decimal places should a pH have?', a: 'As many as the sig figs in the concentration.',
+    why: 'Example: [{H^+}] = 0.025 M has 2 sig figs, so pH = 1.60, with 2 decimal places. The digits before the decimal point only show the power of ten.' }
+];
+
 /* helpers */
 const num = (answer, o = {}) => ({ type: 'num', answer, tol: 0.02, ...o });
 const pH = (answer, o = {}) => ({ type: 'num', answer, atol: 0.021, unit: '', dp: 2, ...o });

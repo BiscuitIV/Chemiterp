@@ -160,22 +160,41 @@ function energySVG(lv) {
 const STORE_KEY = 'exam3trainer.v1';
 /* Bump when exam ids are reassigned, so saved best scores don't attach to different papers. */
 const BANK = 2;
+/* stats: per slot, n questions graded and r fully right. cards: ids of flashcards marked known.
+   last: per exam id, the last finished attempt { t: time taken in ms, drafts, graded }, so it can be reviewed later. */
+const emptyStore = blind => ({ bank: BANK, best: {}, weak: {}, blind, stats: {}, cards: {}, last: {} });
 function loadStore() {
-  try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); return { bank: BANK, best: s.bank === BANK ? s.best || {} : {}, weak: s.weak || {}, blind: !!s.blind }; }
-  catch (e) { return { bank: BANK, best: {}, weak: {}, blind: false }; }
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY) || '{}'), same = s.bank === BANK;
+    return { ...emptyStore(!!s.blind), best: same ? s.best || {} : {}, weak: s.weak || {}, stats: s.stats || {}, cards: s.cards || {}, last: same ? s.last || {} : {} };
+  } catch (e) { return emptyStore(false); }
 }
 function saveStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S.store)); } catch (e) { /* storage unavailable */ } }
 
 /* ---------- state ----------
    blind: exam answers stay hidden until the whole paper is submitted (real-exam conditions).
    done: the run is finished; the sheet then shows graded questions for review.
-   t0/t1: exam start and finish times for the clock. */
+   t0/t1: exam start and finish times for the clock. pause: clock reading while an unfinished exam
+   is left open on the home page (0 while the clock runs).
+   deck: flashcard ids still to get right, current card first. deckAll: the ids the run started with.
+   deckMissed: ids missed at least once in this run. flip: the answer is showing. */
 const S = {
   view: 'home', mode: 'exam', examId: null, idx: 0, queue: [], label: '',
   drafts: {}, graded: {}, menu: null, formula: false, confirmReset: false, confirmSubmit: false,
-  blind: false, done: false, t0: 0, t1: 0,
+  blind: false, done: false, t0: 0, t1: 0, pause: 0,
+  deck: [], deckAll: [], deckMissed: [], deckLabel: '', flip: false,
+  briefSlots: [], briefLabel: '',
   store: loadStore()
 };
+/* The run in progress, saved so it survives a refresh or a closed tab (and live updates). */
+const SESSION_KEY = 'exam3trainer.session.v1';
+const KEEP = ['view', 'mode', 'examId', 'idx', 'queue', 'label', 'drafts', 'graded', 'formula', 'blind', 'done', 't0', 't1', 'pause', 'deck', 'deckAll', 'deckMissed', 'deckLabel', 'flip', 'briefSlots', 'briefLabel'];
+const snapshot = () => ({ bank: BANK, at: Date.now(), ...Object.fromEntries(KEEP.map(k => [k, S[k]])) });
+function saveSession() { try { localStorage.setItem(SESSION_KEY, JSON.stringify(snapshot())); } catch (e) { /* storage unavailable */ } }
+/* Flashcards are hidden for now: no entry points on the home page. Set to true to bring them back. */
+const SHOW_CARDS = false;
+const CARD = Object.fromEntries(CARDS.map(c => [c.id, c]));
+const knownCards = ids => ids.filter(id => S.store.cards[id]).length;
 /* A ref points into an exam or a topic-practice set; both share the same shape. */
 const examById = id => EXAMS.find(e => e.id === id) || DRILLS.find(e => e.id === id);
 const getQ = r => examById(r.e).questions.find(q => q.slot === r.s);
@@ -354,7 +373,8 @@ function renderPart(q, p, i, d, res, base) {
 function topbar() {
   const onSheet = S.view === 'sheet';
   const sheetActions = onSheet ? `<button type="button" class="btn btn--ghost btn--sm" data-act="restart">Restart</button>
-      <button type="button" class="btn btn--secondary btn--sm" data-act="home">Exit ${S.mode === 'exam' ? 'exam' : 'practice'}</button>` : '';
+      <button type="button" class="btn btn--secondary btn--sm" data-act="home">Exit ${S.mode === 'exam' ? 'exam' : 'practice'}</button>`
+    : S.view === 'cards' ? `<button type="button" class="btn btn--secondary btn--sm" data-act="home">Exit cards</button>` : '';
   return `<header class="topbar">
     <button type="button" class="brand" data-act="home"><span class="brand__title">Chemiterp</span><span class="brand__mark">CHEM 135 · Exam 3</span></button>
     ${S.view === 'home' ? `<div class="row"><span class="eyebrow" id="when-l">Exam answers</span><div class="choice" role="radiogroup" aria-labelledby="when-l">${[[false, 'After each question'], [true, 'At the end']].map(([b, txt]) =>
@@ -387,7 +407,7 @@ function homeView() {
     return `<div class="paper">
       <div class="paper__code">${e.code}</div>
       <div class="paper__meta"><span class="paper__title">${e.title}</span><span class="muted" style="font-size:var(--t-sm)">${e.note} · 12 questions · 100 pts</span></div>
-      <div class="paper__right">${best == null ? '<span class="badge">Not taken</span>' : `<span class="badge ${best >= 80 ? 'badge--ok' : best >= 60 ? 'badge--pen' : 'badge--bad'}">Best ${best}/100</span>`}
+      <div class="paper__right">${S.store.last[e.id] ? `<button type="button" class="btn btn--ghost btn--sm" data-act="review-exam" data-v="${e.id}" aria-label="Review your last attempt at ${e.code}">Review last</button>` : ''}${best == null ? '<span class="badge">Not taken</span>' : `<span class="badge ${best >= 80 ? 'badge--ok' : best >= 60 ? 'badge--pen' : 'badge--bad'}">Best ${best}/100</span>`}
         <button type="button" class="btn ${e === firstOpen ? 'btn--primary' : 'btn--secondary'} btn--sm" data-act="start" data-v="${e.id}">${best == null ? 'Start' : 'Retake'}</button></div>
     </div>`;
   }).join('');
@@ -395,18 +415,90 @@ function homeView() {
   const weakBlock = weak.length ? `<div class="weak">${weak.map(([s, n]) => `<button type="button" class="weak__row" data-act="practice-topic" data-v="${s}"><span>${SKILLS[s].name}</span><span class="badge badge--bad">${n} miss${n > 1 ? 'es' : ''}</span></button>`).join('')}</div>
       <button type="button" class="btn btn--secondary" data-act="practice-weak">Drill all</button>`
     : `<p class="muted" style="font-size:var(--t-sm)">Nothing yet. Topics you miss show up here. Click one to practice it.</p>`;
-  const topicMenu = `<div class="card"><div style="display:grid;gap:var(--s4)"><h2 style="font-size:var(--t-xl)">Practice a topic</h2><div class="weak weak--cols">
-      ${Object.entries(SKILLS).map(([s, k]) => `<button type="button" class="weak__row" data-act="practice-topic" data-v="${s}"><span>${k.name}</span><span class="mono muted">Q${s}</span></button>`).join('')}</div>
-      ${S.confirmReset ? `<button type="button" class="btn btn--danger btn--sm" style="justify-self:start" data-act="reset">Click again to erase scores</button>` : `<button type="button" class="btn btn--ghost btn--sm" style="justify-self:start" data-act="reset-ask">Reset saved scores</button>`}
+  /* Share of graded questions of one type that were fully right, as a badge. */
+  const rate = s => { const st = S.store.stats[s]; return st && st.n ? st.r / st.n : null; };
+  const topicRows = Object.entries(SKILLS).map(([s, k]) => {
+    const st = S.store.stats[s], p = rate(s), ids = CARDS.filter(c => c.slot === +s).map(c => c.id);
+    const badge = p == null ? '<span class="badge">Not tried</span>' : `<span class="badge ${p >= 0.8 ? 'badge--ok' : p >= 0.6 ? 'badge--pen' : 'badge--bad'}">${st.r}/${st.n} right</span>`;
+    return `<div class="weak__row topic"><button type="button" class="topic__name" data-act="practice-topic" data-v="${s}" aria-label="Practice ${esc(k.name)}"><span class="mono muted">Q${s}</span> ${k.name}</button>
+      <span class="row">${badge}${SHOW_CARDS ? `<button type="button" class="btn btn--ghost btn--sm" data-act="cards" data-v="${s}" aria-label="Flashcards for ${esc(k.name)}, ${knownCards(ids)} of ${ids.length} known">Cards ${knownCards(ids)}/${ids.length}</button>` : ''}</span></div>`;
+  }).join('');
+  const topicMenu = `<div class="card"><div style="display:grid;gap:var(--s4)"><h2 style="font-size:var(--t-xl)">Topics</h2>
+      <p class="muted" style="font-size:var(--t-sm)">Click a topic to practice it. The badge counts the questions of that type you got fully right, in exams and practice.</p>
+      <div class="weak">${topicRows}</div>
+      ${S.confirmReset ? `<button type="button" class="btn btn--danger btn--sm" style="justify-self:start" data-act="reset">Click again to erase progress</button>` : `<button type="button" class="btn btn--ghost btn--sm" style="justify-self:start" data-act="reset-ask">Reset saved progress</button>`}
     </div></div>`;
+  const allIds = CARDS.map(c => c.id), known = knownCards(allIds), todo = allIds.length - known;
+  const memorize = `<div class="card"><div style="display:grid;gap:var(--s4)"><h2 style="font-size:var(--t-xl)">Memorize</h2>
+      <p class="muted" style="font-size:var(--t-sm)">Flashcards for the facts the formula sheet does not give you. You know ${known} of ${allIds.length}.</p>
+      <div class="actions" style="padding-top:0">${todo ? `<button type="button" class="btn btn--secondary" data-act="cards" data-v="todo">Study the ${todo} I don't know</button>` : ''}
+        <button type="button" class="btn ${todo ? 'btn--ghost' : 'btn--secondary'}" data-act="cards" data-v="all">All cards</button></div></div></div>`;
+  const open = S.queue.length && !S.done;
+  const resume = open ? `<div class="notice" style="flex-wrap:wrap;align-items:center">${ICON.info}<span style="flex:1 1 200px">${S.mode === 'exam' ? 'Exam ' + examById(S.examId).code : 'Practice · ' + esc(S.label)} in progress: ${S.queue.filter(x => S.graded[keyOf(x)] || answered(x)).length} of ${S.queue.length} answered.</span>
+      <span class="row"><button type="button" class="btn btn--primary btn--sm" data-act="resume">Resume</button><button type="button" class="btn btn--ghost btn--sm" data-act="discard">Discard</button></span></div>` : '';
+  const taken = EXAMS.filter(e => S.store.best[e.id] != null).length;
+  const strong = Object.keys(SKILLS).filter(s => rate(s) >= 0.8).length;
   return `${topbar()}<main class="home">
     <section class="main-col">
+      ${resume}
+      <p class="eyebrow">Exams taken ${taken}/${EXAMS.length} · Topics at 80%+ ${strong}/12${SHOW_CARDS ? ` · Cards known ${known}/${allIds.length}` : ''}</p>
       <div class="papers">${papers}</div>
       ${topicMenu}
     </section>
     <aside class="side">
+      ${SHOW_CARDS ? memorize : ''}
       <div class="card"><div style="display:grid;gap:var(--s4)"><h2 style="font-size:var(--t-xl)">Need more work</h2>${weakBlock}</div></div>
     </aside>
+  </main>`;
+}
+/* Before a practice run: per topic, the rules from SKILLS, then the CARDS items as tap-to-reveal self-checks. */
+function briefView() {
+  const many = S.briefSlots.length > 1;
+  const begin = `<button type="button" class="btn btn--primary" data-act="begin">Start questions</button>`;
+  const topics = S.briefSlots.map(s => {
+    const k = SKILLS[s], checks = CARDS.filter(c => c.slot === s);
+    return `<section class="brief">
+      <header class="sheet__head"><div class="sheet__num"><span aria-hidden="true">${pad2(s)}</span><small>Question ${s} · ${k.name}</small></div></header>
+      <div class="rules"><h3>Things to know</h3><ul>${k.rules.map(r => `<li><span>${rich(r)}</span></li>`).join('')}</ul></div>
+      ${checks.length ? `<div class="brief__checks"><h3>Check yourself</h3><p class="muted" style="font-size:var(--t-sm)">Answer in your head, then open it to check.</p>
+        ${checks.map(c => `<details class="check"><summary>${rich(c.q)}</summary><div class="check__a"><p>${rich(c.a)}</p><p class="muted">${rich(c.why)}</p></div></details>`).join('')}</div>` : ''}
+    </section>`;
+  }).join('');
+  return `${topbar()}<main class="sheet">
+    <div style="display:grid;gap:var(--s3)"><span class="eyebrow">Practice · ${esc(S.briefLabel)}</span>
+      <h1 style="font-size:var(--t-2xl)">Before you start</h1>
+      <p class="muted">Go over what you need to know${many ? ` for these ${S.briefSlots.length} topics` : ''}, then try the questions.</p>
+      ${many ? `<div class="actions">${begin}</div>` : ''}</div>
+    ${topics}
+    <div class="actions">${begin}<button type="button" class="btn btn--ghost" data-act="home">Back</button></div>
+  </main>`;
+}
+function cardsView() {
+  const n = S.deckAll.length, missed = S.deckMissed.length;
+  if (!S.deck.length) {
+    return `${topbar()}<main style="display:grid;gap:var(--s6);max-width:820px">
+      <div style="display:grid;gap:var(--s3)"><span class="eyebrow">Cards · ${esc(S.deckLabel)}</span>
+        <h1 style="font-size:var(--t-2xl)">${n} card${n === 1 ? '' : 's'} done</h1>
+        <p class="muted">${missed ? `${missed} needed a repeat.` : 'You knew every card the first time.'}</p>
+        <div class="actions">${missed ? `<button type="button" class="btn btn--primary" data-act="cards" data-v="missed">Repeat the ${missed} I missed</button>` : ''}
+          <button type="button" class="btn btn--secondary" data-act="cards" data-v="again">Whole deck again</button>
+          <button type="button" class="btn ${missed ? 'btn--ghost' : 'btn--primary'}" data-act="home">Home</button></div></div>
+    </main>`;
+  }
+  const c = CARD[S.deck[0]];
+  return `${topbar()}<main class="sheet">
+    <header class="sheet__head">
+      <div class="sheet__num"><span aria-hidden="true">${pad2(c.slot)}</span><small>${SKILLS[c.slot].name}</small></div>
+      <div class="sheet__meta">Cards · ${esc(S.deckLabel)} · <span class="mono">${S.deck.length} left</span></div>
+    </header>
+    <section class="card flash" aria-live="polite">
+      <p class="flash__q">${rich(c.q)}</p>
+      ${S.flip ? `<div class="flash__a"><p>${rich(c.a)}</p><div class="flash__why"><span class="eyebrow">Why</span><p>${rich(c.why)}</p></div></div>` : ''}
+    </section>
+    <div class="actions">${S.flip
+      ? `<button type="button" class="btn btn--secondary" data-act="card-miss">Missed it</button><button type="button" class="btn btn--primary" data-act="card-ok">Got it</button>`
+      : `<button type="button" class="btn btn--primary" data-act="flip">Show answer</button>`}</div>
+    <p class="muted" style="font-size:var(--t-sm)">Say the answer first, then check. A missed card comes back until you get it. Keys: Space shows the answer, 1 = missed it, 2 = got it.</p>
   </main>`;
 }
 function sheetView() {
@@ -511,12 +603,13 @@ function practiceDoneView() {
 /* ---------- flow ---------- */
 const root = document.getElementById('app');
 function render() {
-  root.innerHTML = S.view === 'home' ? homeView() : S.view === 'sheet' ? sheetView() : S.view === 'results' ? resultsView() : practiceDoneView();
+  root.innerHTML = S.view === 'home' ? homeView() : S.view === 'sheet' ? sheetView() : S.view === 'results' ? resultsView() : S.view === 'cards' ? cardsView() : S.view === 'brief' ? briefView() : practiceDoneView();
+  saveSession();
 }
 function go(view, scrollTop = true) { S.view = view; S.menu = null; S.confirmReset = false; S.confirmSubmit = false; render(); if (scrollTop) window.scrollTo(0, 0); }
 function startExam(id) {
   S.mode = 'exam'; S.examId = id; S.idx = 0; S.label = '';
-  S.blind = S.store.blind; S.done = false; S.t0 = Date.now(); S.t1 = 0;
+  S.blind = S.store.blind; S.done = false; S.t0 = Date.now(); S.t1 = 0; S.pause = 0;
   S.queue = examById(id).questions.map(q => ({ e: id, s: q.slot }));
   S.queue.forEach(r => { delete S.drafts[keyOf(r)]; delete S.graded[keyOf(r)]; });
   go('sheet');
@@ -531,11 +624,22 @@ function startPractice(slotLists, label) {
   S.queue = q.slice(0, 20).map(r => ({ ...r, n: practiceRun }));
   go('sheet');
 }
+/* Reopens the last finished attempt at an exam on its results page, with every question reviewable. */
+function reviewExam(id) {
+  const last = S.store.last[id];
+  if (!last) { go('home'); return; }
+  S.mode = 'exam'; S.examId = id; S.idx = 0; S.label = ''; S.blind = false; S.done = true; S.t0 = 0; S.t1 = last.t; S.pause = 0;
+  S.queue = examById(id).questions.map(q => ({ e: id, s: q.slot }));
+  S.queue.forEach(r => { const k = keyOf(r); S.drafts[k] = last.drafts[k]; S.graded[k] = last.graded[k]; });
+  go('results');
+}
 function restart() {
   if (S.mode === 'exam') { startExam(S.examId); return; }
   S.queue.forEach(r => { delete S.drafts[keyOf(r)]; delete S.graded[keyOf(r)]; });
   S.idx = 0; S.done = false; go('sheet');
 }
+/* Practice opens with the things to know for its topics. The run in progress is untouched until Start questions. */
+function showBrief(slots, label) { S.briefSlots = slots; S.briefLabel = label; go('brief'); }
 /* Practice draws only from DRILLS, so it never repeats an exam question. */
 const refsFor = slot => DRILLS.map(d => ({ e: d.id, s: +slot }));
 function grade(r) {
@@ -543,6 +647,25 @@ function grade(r) {
   S.graded[keyOf(r)] = res;
   const w = S.store.weak;
   if (!res.allOk) w[q.slot] = (w[q.slot] || 0) + 1; else if (w[q.slot]) w[q.slot] = Math.max(0, w[q.slot] - 1);
+  const st = S.store.stats[q.slot] || (S.store.stats[q.slot] = { n: 0, r: 0 });
+  st.n++; if (res.allOk) st.r++;
+}
+/* Flashcards. which: 'all', 'todo' (not marked known), 'missed' / 'again' (from the run just finished) or a slot. */
+function startCards(which) {
+  const all = CARDS.map(c => c.id);
+  const ids = which === 'all' ? all : which === 'todo' ? all.filter(id => !S.store.cards[id])
+    : which === 'missed' ? S.deckMissed : which === 'again' ? S.deckAll : CARDS.filter(c => c.slot === +which).map(c => c.id);
+  if (!ids.length) { go('home'); return; }
+  if (which === 'all') S.deckLabel = 'All cards'; else if (which === 'todo') S.deckLabel = 'Cards I don\'t know'; else if (SKILLS[which]) S.deckLabel = SKILLS[which].name;
+  S.deckAll = ids.slice(); S.deck = shuffle(ids); S.deckMissed = []; S.flip = false;
+  go('cards');
+}
+/* Got it: the card is known and leaves the deck. Missed it: it goes to the back and comes round again. */
+function rateCard(ok) {
+  const id = S.deck.shift();
+  if (ok) S.store.cards[id] = 1;
+  else { delete S.store.cards[id]; S.deck.push(id); if (!S.deckMissed.includes(id)) S.deckMissed.push(id); }
+  S.flip = false; saveStore(); render();
 }
 function check() {
   grade(cur());
@@ -571,6 +694,8 @@ function finish() {
     const total = sessionRows().reduce((a, x) => a + x.g.pts, 0);
     const prev = S.store.best[S.examId];
     if (prev == null || total > prev) S.store.best[S.examId] = total;
+    const pick = o => Object.fromEntries(S.queue.map(r => [keyOf(r), o[keyOf(r)]]));
+    S.store.last[S.examId] = { t: S.t1 - S.t0, drafts: pick(S.drafts), graded: pick(S.graded) };
     saveStore(); go('results');
   } else { saveStore(); go('practiceDone'); }
 }
@@ -586,8 +711,15 @@ root.addEventListener('click', ev => {
   const act = t.dataset.act, v = t.dataset.v;
   if (act !== 'menu' && act !== 'reset-ask' && S.menu && !t.closest('.menu__panel')) { S.menu = null; S.confirmReset = false; }
   switch (act) {
-    case 'home': go('home'); break;
+    case 'home': if (S.view === 'sheet' && S.mode === 'exam' && !S.done) S.pause = Date.now() - S.t0; go('home'); break;
+    case 'resume': if (S.pause) { S.t0 = Date.now() - S.pause; S.pause = 0; } go('sheet'); break;
+    case 'discard': S.queue = []; S.drafts = {}; S.graded = {}; S.idx = 0; S.pause = 0; render(); break;
+    case 'cards': startCards(v); break;
+    case 'flip': S.flip = true; render(); break;
+    case 'card-ok': rateCard(true); break;
+    case 'card-miss': rateCard(false); break;
     case 'start': startExam(v); break;
+    case 'review-exam': reviewExam(v); break;
     case 'restart': restart(); break;
     case 'menu': S.menu = S.menu === v ? null : v; S.confirmReset = false; render(); break;
     case 'formula': S.formula = !S.formula; render(); break;
@@ -602,16 +734,17 @@ root.addEventListener('click', ev => {
     case 'blind': S.store.blind = v === '1'; saveStore(); render(); break;
     case 'practice-missed': {
       const slots = [...new Set(sessionRows().filter(x => !x.g.allOk).map(x => x.q.slot))];
-      startPractice(slots.map(s => refsFor(s)), 'Missed on ' + examById(S.examId).code); break;
+      showBrief(slots, 'Missed on ' + examById(S.examId).code); break;
     }
     case 'practice-weak': {
       const slots = Object.entries(S.store.weak).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([s]) => +s);
-      if (slots.length) startPractice(slots.map(s => refsFor(s)), 'Need more work'); else go('home');
+      if (slots.length) showBrief(slots, 'Need more work'); else go('home');
       break;
     }
-    case 'practice-topic': startPractice([refsFor(v)], SKILLS[v].name); break;
+    case 'practice-topic': showBrief([+v], SKILLS[v].name); break;
+    case 'begin': startPractice(S.briefSlots.map(s => refsFor(s)), S.briefLabel); break;
     case 'reset-ask': S.confirmReset = true; render(); break;
-    case 'reset': S.store = { bank: BANK, best: {}, weak: {}, blind: S.store.blind }; saveStore(); S.menu = null; S.confirmReset = false; render(); break;
+    case 'reset': S.store = emptyStore(S.store.blind); saveStore(); S.menu = null; S.confirmReset = false; render(); break;
   }
 });
 function onField(ev) {
@@ -624,6 +757,7 @@ function onField(ev) {
     case 'exp': d[pi][+el.dataset.si] = el.value.trim(); break;
     case 'pair': d[pi][el.dataset.k] = el.value === '' ? null : +el.value; break;
   }
+  saveSession();
 }
 root.addEventListener('input', onField);
 root.addEventListener('change', onField);
@@ -636,12 +770,33 @@ root.addEventListener('keydown', ev => {
   }
 });
 
-/* ---------- boot (keeps progress across live updates) ---------- */
+/* Flashcard keys work without focus on a button: Space or Enter shows the answer, 1 = missed it, 2 = got it. */
+document.addEventListener('keydown', ev => {
+  if (S.view !== 'cards' || !S.deck.length || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.key === ' ' || ev.key === 'Enter') {
+    if (ev.target.closest && ev.target.closest('button')) return;
+    ev.preventDefault();
+    if (!S.flip) { S.flip = true; render(); }
+  } else if (S.flip && (ev.key === '1' || ev.key === '2')) rateCard(ev.key === '2');
+});
+window.addEventListener('pagehide', saveSession);
+
+/* ---------- boot (keeps the run in progress across refreshes, closed tabs and live updates) ---------- */
 function start(data) {
-  if (data && data.s) {
-    try { const keep = data.s; Object.assign(S, keep, { store: loadStore(), menu: null }); } catch (e) { /* ignore */ }
-  }
+  let keep = data && data.s;
+  if (!keep) { try { keep = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { /* storage unavailable */ } }
+  try {
+    if (keep && keep.bank === BANK && keep.queue.every(r => getQ(r))) {
+      KEEP.forEach(k => { if (k in keep) S[k] = keep[k]; });
+      S.deck = S.deck.filter(id => CARD[id]); S.deckAll = S.deckAll.filter(id => CARD[id]); S.deckMissed = S.deckMissed.filter(id => CARD[id]);
+      /* Time away from the page does not count on the exam clock. */
+      if (S.mode === 'exam' && S.queue.length && !S.done && !S.pause) S.t0 += Date.now() - keep.at;
+      if (S.view !== 'home' && S.view !== 'cards' && S.view !== 'brief' && !S.queue.length) S.view = 'home';
+      if (S.view === 'brief' && !S.briefSlots.every(s => SKILLS[s])) S.view = 'home';
+      if (S.view === 'cards' && !SHOW_CARDS) S.view = 'home';
+    }
+  } catch (e) { /* a saved run that no longer fits the question bank is dropped */ }
   render();
 }
-window.claude?.hot?.snapshot?.(() => ({ s: { view: S.view, mode: S.mode, examId: S.examId, idx: S.idx, queue: S.queue, label: S.label, drafts: S.drafts, graded: S.graded, formula: S.formula, blind: S.blind, done: S.done, t0: S.t0, t1: S.t1 } }));
+window.claude?.hot?.snapshot?.(() => ({ s: snapshot() }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
