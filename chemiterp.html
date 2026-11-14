@@ -1831,7 +1831,8 @@ function chemPlain(s) {
   }
   return out;
 }
-const rich = s => String(s).replace(/\{([^}]+)\}/g, (m, x) => '<span class="f">' + chem(x) + '</span>').replace(/\^(\d+)/g, '<sup>$1</sup>');
+/* Outside braces, ^ raises a number, a word or a parenthesized exponent: 10^(−pKb) → 10 with −pKb raised. */
+const rich = s => String(s).replace(/\{([^}]+)\}/g, (m, x) => '<span class="f">' + chem(x) + '</span>').replace(/\^\(([^)]+)\)|\^(\d+|[A-Za-z]+)/g, (m, a, b) => '<sup>' + (a || b) + '</sup>');
 const plain = s => String(s).replace(/\{([^}]+)\}/g, (m, x) => chemPlain(x)).replace(/<[^>]+>/g, '');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pad2 = n => String(n).padStart(2, '0');
@@ -1954,14 +1955,22 @@ const STORE_KEY = 'exam3trainer.v1';
 /* Bump when exam ids are reassigned, so saved best scores don't attach to different papers. */
 const BANK = 2;
 /* stats: per slot, n questions graded and r fully right. cards: ids of flashcards marked known.
-   last: per exam id, the last finished attempt { t: time taken in ms, drafts, graded }, so it can be reviewed later. */
-const emptyStore = blind => ({ bank: BANK, best: {}, weak: {}, blind, stats: {}, cards: {}, last: {} });
+   tries: per exam id, finished attempts newest first { at: finish time or null if unknown, t: time taken in ms or null,
+   pts, drafts, graded }, so any of them can be reviewed later. `last` is the older one-attempt form, migrated on load. */
+const MAX_TRIES = 10;
+const emptyStore = blind => ({ bank: BANK, best: {}, weak: {}, blind, stats: {}, cards: {}, tries: {} });
 function loadStore() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY) || '{}'), same = s.bank === BANK;
-    return { ...emptyStore(!!s.blind), best: same ? s.best || {} : {}, weak: s.weak || {}, stats: s.stats || {}, cards: s.cards || {}, last: same ? s.last || {} : {} };
+    const tries = same ? s.tries || {} : {};
+    if (same && s.last) Object.entries(s.last).forEach(([id, a]) => {
+      if (!tries[id]) tries[id] = [{ at: null, pts: Object.values(a.graded).reduce((n, g) => n + (g ? g.pts : 0), 0), ...a }];
+    });
+    return { ...emptyStore(!!s.blind), best: same ? s.best || {} : {}, weak: s.weak || {}, stats: s.stats || {}, cards: s.cards || {}, tries };
   } catch (e) { return emptyStore(false); }
 }
+/* Adds a finished attempt to an exam's history, newest first, keeping the last MAX_TRIES. */
+function addTry(id, a) { S.store.tries[id] = [a, ...(S.store.tries[id] || [])].slice(0, MAX_TRIES); }
 function saveStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S.store)); } catch (e) { /* storage unavailable */ } }
 
 /* ---------- state ----------
@@ -1973,7 +1982,7 @@ function saveStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S.st
    deckMissed: ids missed at least once in this run. flip: the answer is showing. */
 const S = {
   view: 'home', mode: 'exam', examId: null, idx: 0, queue: [], label: '',
-  drafts: {}, graded: {}, menu: null, formula: false, confirmReset: false, confirmSubmit: false,
+  drafts: {}, graded: {}, menu: null, formula: false, confirmReset: false, confirmSubmit: false, confirmReview: null, confirmReviewIdx: 0,
   blind: false, done: false, t0: 0, t1: 0, pause: 0,
   deck: [], deckAll: [], deckMissed: [], deckLabel: '', flip: false,
   briefSlots: [], briefLabel: '',
@@ -2193,6 +2202,18 @@ function formulaSheet() {
     <dt>pH</dt><dd>pH = −log[H<sup>+</sup>]<br>pOH = −log[OH<sup>−</sup>]<br>pH + pOH = 14.00 (25 °C)</dd>
   </dl></section>`;
 }
+const fmtWhen = at => at ? new Date(at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Earlier attempt';
+/* Review for an exam's past attempts: one button for a single attempt, a menu to pick one when there are more. */
+function reviewControl(e) {
+  const tries = S.store.tries[e.id] || [];
+  if (!tries.length) return '';
+  if (S.confirmReview === e.id) return `<button type="button" class="btn btn--danger btn--sm" data-act="review-exam" data-v="${e.id}" data-i="${S.confirmReviewIdx}">Discard run in progress?</button>`;
+  if (tries.length === 1) return `<button type="button" class="btn btn--secondary btn--sm" data-act="review-exam" data-v="${e.id}" data-i="0" aria-label="Review your attempt at ${e.code}">Review</button>`;
+  const id = 'rev-' + e.id, open = S.menu === id;
+  return `<div class="menu"><button type="button" class="btn btn--secondary btn--sm" data-act="menu" data-v="${id}" aria-haspopup="true" aria-expanded="${open}" aria-label="Review a past attempt at ${e.code}">Review (${tries.length})</button>
+    ${open ? `<div class="menu__panel" role="menu"><div class="menu__label eyebrow">Attempts at ${e.code}</div>${tries.map((a, i) =>
+      `<button type="button" class="menu__item" role="menuitem" data-act="review-exam" data-v="${e.id}" data-i="${i}"><span>${fmtWhen(a.at)}${i === 0 ? ' · latest' : ''}</span><span class="mono">${a.pts}/100</span></button>`).join('')}</div>` : ''}</div>`;
+}
 function homeView() {
   const firstOpen = EXAMS.find(e => S.store.best[e.id] == null) || EXAMS[0];
   const papers = EXAMS.map(e => {
@@ -2200,7 +2221,7 @@ function homeView() {
     return `<div class="paper">
       <div class="paper__code">${e.code}</div>
       <div class="paper__meta"><span class="paper__title">${e.title}</span><span class="muted" style="font-size:var(--t-sm)">${e.note} · 12 questions · 100 pts</span></div>
-      <div class="paper__right">${S.store.last[e.id] ? `<button type="button" class="btn btn--ghost btn--sm" data-act="review-exam" data-v="${e.id}" aria-label="Review your last attempt at ${e.code}">Review last</button>` : ''}${best == null ? '<span class="badge">Not taken</span>' : `<span class="badge ${best >= 80 ? 'badge--ok' : best >= 60 ? 'badge--pen' : 'badge--bad'}">Best ${best}/100</span>`}
+      <div class="paper__right">${reviewControl(e)}${best == null ? '<span class="badge">Not taken</span>' : `<span class="badge ${best >= 80 ? 'badge--ok' : best >= 60 ? 'badge--pen' : 'badge--bad'}">Best ${best}/100</span>`}
         <button type="button" class="btn ${e === firstOpen ? 'btn--primary' : 'btn--secondary'} btn--sm" data-act="start" data-v="${e.id}">${best == null ? 'Start' : 'Retake'}</button></div>
     </div>`;
   }).join('');
@@ -2254,7 +2275,7 @@ function briefView() {
       <header class="sheet__head"><div class="sheet__num"><span aria-hidden="true">${pad2(s)}</span><small>Question ${s} · ${k.name}</small></div></header>
       <div class="rules"><h3>Things to know</h3><ul>${k.rules.map(r => `<li><span>${rich(r)}</span></li>`).join('')}</ul></div>
       ${checks.length ? `<div class="brief__checks"><h3>Check yourself</h3><p class="muted" style="font-size:var(--t-sm)">Answer in your head, then open it to check.</p>
-        ${checks.map(c => `<details class="check"><summary>${rich(c.q)}</summary><div class="check__a"><p>${rich(c.a)}</p><p class="muted">${rich(c.why)}</p></div></details>`).join('')}</div>` : ''}
+        ${checks.map(c => `<details class="check"><summary><span>${rich(c.q)}</span></summary><div class="check__a"><p>${rich(c.a)}</p><p class="muted">${rich(c.why)}</p></div></details>`).join('')}</div>` : ''}
     </section>`;
   }).join('');
   return `${topbar()}<main class="sheet">
@@ -2303,7 +2324,7 @@ function sheetView() {
     const said = g ? (g.allOk ? ', right' : g.pts > 0 ? ', partly right' : ', wrong') : answered(x) ? ', answered' : '';
     return `<button type="button" class="tick ${state}${i === S.idx ? ' is-now' : ''}" data-act="goto" data-v="${i}" aria-label="Go to problem ${i + 1}${said}"${i === S.idx ? ' aria-current="step"' : ''}></button>`;
   }).join('');
-  const clock = S.mode === 'exam' ? ` · <span class="mono" data-clock>${fmtTime((S.t1 || Date.now()) - S.t0)}</span>` : '';
+  const clock = S.mode === 'exam' && (S.t1 || !S.done) ? ` · <span class="mono" data-clock>${fmtTime((S.t1 || Date.now()) - S.t0)}</span>` : '';
   const head = `<header class="sheet__head">
       <div class="sheet__num"><span aria-hidden="true">${pad2(q.slot)}</span><small>Question ${q.slot} · ${SKILLS[q.slot].name}</small></div>
       <div class="sheet__meta">${S.mode === 'exam' ? 'Exam' : 'Practice'} ${examById(r.e).code} · ${q.pts} pts · <span class="mono">${S.idx + 1} / ${total}</span>${clock}</div>
@@ -2372,7 +2393,7 @@ function resultsView() {
   const rows = done.map(x => `<tr><td class="mono">${pad2(x.q.slot)}</td><td>${SKILLS[x.q.slot].name}</td><td class="mono">${x.g.pts} / ${x.g.max}</td><td>${mark(x.g)}</td><td>${reviewBtn(x.i)}</td></tr>`).join('');
   return `${topbar()}<main style="display:grid;gap:var(--s6);max-width:820px">
     <div class="score"><div class="score__fig">${SCORE_RING}<div style="text-align:center"><strong>${total}</strong><br><span>/ 100</span></div></div>
-      <div style="display:grid;gap:var(--s3)"><span class="eyebrow">Exam ${e.code} · ${e.title} · ${fmtTime(S.t1 - S.t0)}</span>
+      <div style="display:grid;gap:var(--s3)"><span class="eyebrow">Exam ${e.code} · ${e.title}${S.t1 ? ' · ' + fmtTime(S.t1 - S.t0) : ''}</span>
         <h1 style="font-size:var(--t-2xl)">${missed.length ? `${12 - missed.length} of 12 fully right` : 'All 12 fully right'}</h1>
         <div class="actions">${missed.length ? `<button type="button" class="btn btn--primary" data-act="practice-missed">Practice the ${missed.length} type${missed.length > 1 ? 's' : ''} you missed</button>` : ''}
           <button type="button" class="btn ${missed.length ? 'btn--secondary' : 'btn--primary'}" data-act="restart">Retake ${e.code}</button>
@@ -2399,7 +2420,7 @@ function render() {
   root.innerHTML = S.view === 'home' ? homeView() : S.view === 'sheet' ? sheetView() : S.view === 'results' ? resultsView() : S.view === 'cards' ? cardsView() : S.view === 'brief' ? briefView() : practiceDoneView();
   saveSession();
 }
-function go(view, scrollTop = true) { S.view = view; S.menu = null; S.confirmReset = false; S.confirmSubmit = false; render(); if (scrollTop) window.scrollTo(0, 0); }
+function go(view, scrollTop = true) { S.view = view; S.menu = null; S.confirmReset = false; S.confirmSubmit = false; S.confirmReview = null; render(); if (scrollTop) window.scrollTo(0, 0); }
 function startExam(id) {
   S.mode = 'exam'; S.examId = id; S.idx = 0; S.label = '';
   S.blind = S.store.blind; S.done = false; S.t0 = Date.now(); S.t1 = 0; S.pause = 0;
@@ -2417,11 +2438,13 @@ function startPractice(slotLists, label) {
   S.queue = q.slice(0, 20).map(r => ({ ...r, n: practiceRun }));
   go('sheet');
 }
-/* Reopens the last finished attempt at an exam on its results page, with every question reviewable. */
-function reviewExam(id) {
-  const last = S.store.last[id];
+/* Reopens finished attempt i (0 = latest) at an exam on its results page, with every question reviewable.
+   A run in progress would be replaced, so the first click asks before discarding it. */
+function reviewExam(id, i) {
+  const last = (S.store.tries[id] || [])[i];
   if (!last) { go('home'); return; }
-  S.mode = 'exam'; S.examId = id; S.idx = 0; S.label = ''; S.blind = false; S.done = true; S.t0 = 0; S.t1 = last.t; S.pause = 0;
+  if (S.queue.length && !S.done && S.confirmReview !== id) { S.menu = null; S.confirmReview = id; S.confirmReviewIdx = i; render(); return; }
+  S.mode = 'exam'; S.examId = id; S.idx = 0; S.label = ''; S.blind = false; S.done = true; S.t0 = 0; S.t1 = last.t || 0; S.pause = 0;
   S.queue = examById(id).questions.map(q => ({ e: id, s: q.slot }));
   S.queue.forEach(r => { const k = keyOf(r); S.drafts[k] = last.drafts[k]; S.graded[k] = last.graded[k]; });
   go('results');
@@ -2488,7 +2511,7 @@ function finish() {
     const prev = S.store.best[S.examId];
     if (prev == null || total > prev) S.store.best[S.examId] = total;
     const pick = o => Object.fromEntries(S.queue.map(r => [keyOf(r), o[keyOf(r)]]));
-    S.store.last[S.examId] = { t: S.t1 - S.t0, drafts: pick(S.drafts), graded: pick(S.graded) };
+    addTry(S.examId, { at: S.t1, t: S.t1 - S.t0, pts: total, drafts: pick(S.drafts), graded: pick(S.graded) });
     saveStore(); go('results');
   } else { saveStore(); go('practiceDone'); }
 }
@@ -2503,6 +2526,7 @@ root.addEventListener('click', ev => {
   if (!t) { if (S.menu && !ev.target.closest('.menu__panel')) { S.menu = null; S.confirmReset = false; render(); } return; }
   const act = t.dataset.act, v = t.dataset.v;
   if (act !== 'menu' && act !== 'reset-ask' && S.menu && !t.closest('.menu__panel')) { S.menu = null; S.confirmReset = false; }
+  if (act !== 'review-exam') S.confirmReview = null;
   switch (act) {
     case 'home': if (S.view === 'sheet' && S.mode === 'exam' && !S.done) S.pause = Date.now() - S.t0; go('home'); break;
     case 'resume': if (S.pause) { S.t0 = Date.now() - S.pause; S.pause = 0; } go('sheet'); break;
@@ -2512,7 +2536,7 @@ root.addEventListener('click', ev => {
     case 'card-ok': rateCard(true); break;
     case 'card-miss': rateCard(false); break;
     case 'start': startExam(v); break;
-    case 'review-exam': reviewExam(v); break;
+    case 'review-exam': reviewExam(v, +t.dataset.i || 0); break;
     case 'restart': restart(); break;
     case 'menu': S.menu = S.menu === v ? null : v; S.confirmReset = false; render(); break;
     case 'formula': S.formula = !S.formula; render(); break;
@@ -2574,6 +2598,21 @@ document.addEventListener('keydown', ev => {
 });
 window.addEventListener('pagehide', saveSession);
 
+/* Exams finished before attempts were saved still have their grades in the session's drafts/graded.
+   Each exam with no saved attempt, not open now, and all 12 grades there gets them back as one reviewable attempt. */
+function recoverTries() {
+  let added = false;
+  EXAMS.forEach(e => {
+    if ((S.store.tries[e.id] || []).length) return;
+    if (S.mode === 'exam' && S.examId === e.id && S.queue.length && !S.done) return;
+    const keys = e.questions.map(q => keyOf({ e: e.id, s: q.slot }));
+    if (!keys.every(k => S.graded[k])) return;
+    const pick = o => Object.fromEntries(keys.map(k => [k, o[k]]));
+    addTry(e.id, { at: null, t: null, pts: keys.reduce((n, k) => n + S.graded[k].pts, 0), drafts: pick(S.drafts), graded: pick(S.graded) });
+    added = true;
+  });
+  if (added) saveStore();
+}
 /* ---------- boot (keeps the run in progress across refreshes, closed tabs and live updates) ---------- */
 function start(data) {
   let keep = data && data.s;
@@ -2589,6 +2628,7 @@ function start(data) {
       if (S.view === 'cards' && !SHOW_CARDS) S.view = 'home';
     }
   } catch (e) { /* a saved run that no longer fits the question bank is dropped */ }
+  recoverTries();
   render();
 }
 window.claude?.hot?.snapshot?.(() => ({ s: snapshot() }));
