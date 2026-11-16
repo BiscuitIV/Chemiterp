@@ -40,13 +40,18 @@ function chemPlain(s) {
 }
 /* Outside braces, ^ raises a number, a word or a parenthesized exponent: 10^(−pKb) → 10 with −pKb raised. */
 const rich = s => String(s).replace(/\{([^}]+)\}/g, (m, x) => '<span class="f">' + chem(x) + '</span>').replace(/\^\(([^)]+)\)|\^(\d+|[A-Za-z]+)/g, (m, a, b) => '<sup>' + (a || b) + '</sup>');
+/* Bolds every number outside a formula, so the figures in an explanation are easy to find. Takes rich() output. */
+const NUMBER = /[+−]?\d+(?:\.\d+)?(?:\/\d+)?(?:\s×\s10[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+)?|[½¼⅛]/g;
+const boldNums = html => html.split(/(<span class="f">.*?<\/span>|<\/?[a-z][^>]*>)/).map((t, i) => i % 2 ? t : t.replace(NUMBER, '<strong>$&</strong>')).join('');
+/* A worked step is "what to do || why it works". The reason is optional and is set below the action in a quieter color. */
+const stepHTML = s => { const [act, why] = String(s).split(' || '); return `<span class="step__do">${boldNums(rich(act))}</span>${why ? `<span class="step__why">${boldNums(rich(why))}</span>` : ''}`; };
 const plain = s => String(s).replace(/\{([^}]+)\}/g, (m, x) => chemPlain(x)).replace(/<[^>]+>/g, '');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pad2 = n => String(n).padStart(2, '0');
 const fmtTime = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + pad2(s % 60); };
 
 function coefText(c) {
-  const map = { 0.125: '⅛', 0.25: '¼', 0.5: '½', 1.5: '3/2', 2.5: '5/2', 3.5: '7/2' };
+  const map = { 0.125: '⅛', 0.25: '¼', 0.375: '3/8', 0.5: '½', 1.5: '3/2', 2.5: '5/2', 3.5: '7/2' };
   if (Math.abs(c - 1) < 1e-9) return '';
   for (const k in map) if (Math.abs(c - +k) < 1e-9) return map[k] + ' ';
   return String(c);
@@ -480,7 +485,7 @@ function briefView() {
     const k = SKILLS[s], checks = CARDS.filter(c => c.slot === s);
     return `<section class="brief">
       <header class="sheet__head"><div class="sheet__num"><span aria-hidden="true">${pad2(s)}</span><small>Question ${s} · ${k.name}</small></div></header>
-      <div class="rules"><h3>Things to know</h3><ul>${k.rules.map(r => `<li><span>${rich(r)}</span></li>`).join('')}</ul></div>
+      <div class="rules"><h3>Things to know</h3><ul>${k.rules.map(r => `<li><span>${boldNums(rich(r))}</span></li>`).join('')}</ul></div>
       ${checks.length ? `<div class="brief__checks"><h3>Check yourself</h3><p class="muted" style="font-size:var(--t-sm)">Answer in your head, then open it to check.</p>
         ${checks.map(c => `<details class="check"><summary><span>${rich(c.q)}</span></summary><div class="check__a"><p>${rich(c.a)}</p><p class="muted">${rich(c.why)}</p></div></details>`).join('')}</div>` : ''}
     </section>`;
@@ -578,8 +583,8 @@ function feedbackView(q, res) {
       : `<span class="rp__msg"><strong>${lbl}.</strong> You: ${pr.your}. Correct: <strong>${correctText(p)}</strong>.${pr.msg ? ' ' + rich(pr.msg) : ''}</span>`;
     return `<div class="rp">${ic}${detail}</div>`;
   }).join('');
-  const steps = q.steps.map(s => `<li>${rich(s)}</li>`).join('');
-  const rules = SKILLS[q.slot].rules.map(s => `<li><span>${rich(s)}</span></li>`).join('');
+  const steps = q.steps.map(s => `<li>${stepHTML(s)}</li>`).join('');
+  const rules = SKILLS[q.slot].rules.map(s => `<li><span>${boldNums(rich(s))}</span></li>`).join('');
   return `<section class="feedback" aria-live="polite">
     <div class="verdict">${icon}<div><h2>${head}</h2><span class="mono">${res.pts} / ${res.max} pts</span></div></div>
     <div class="results-parts">${rows}</div>

@@ -309,10 +309,14 @@ button.weak__row:hover > span:first-child { color: var(--pen); }
 .rp__msg strong { color: var(--ink); font-weight: 600; }
 .work { display: grid; gap: var(--s3); }
 .work h3, .rules h3 { font-size: var(--t-lg); line-height: 1.2; }
-.work ol { margin: 0; padding-left: var(--s5); display: grid; gap: var(--s2); }
+.work ol { margin: 0; padding-left: var(--s5); display: grid; gap: var(--s3); }
 .work li::marker { font-family: var(--font-mono); color: var(--pen); }
 .rules ul { margin: var(--s3) 0 0; padding: 0; list-style: none; display: grid; gap: var(--s2); }
-.rules li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: var(--s2); font-size: var(--t-sm); }
+.rules li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: var(--s2); }
+.work li strong, .rules li strong { font-weight: 600; }
+.step__do, .step__why { display: block; }
+.step__why { margin-top: var(--s1); color: var(--ink-2); }
+.step__why strong { color: var(--ink); }
 .rules li::before { content: "§"; font-family: var(--font-display); font-weight: 600; color: var(--pen); }
 details.work summary { cursor: pointer; list-style: none; display: flex; gap: var(--s2); align-items: center; }
 details.work summary::-webkit-details-marker { display: none; }
