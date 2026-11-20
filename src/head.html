@@ -205,10 +205,14 @@ p { margin: 0; }
 
 /* home */
 .home { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: var(--s7); align-items: start; }
-.hero { display: grid; gap: var(--s3); padding-bottom: var(--s6); }
-.hero h1 { font-size: clamp(3.5rem, 7.4vw, 7rem); line-height: 0.9; letter-spacing: -0.03em; }
-.hero h1 em { font-style: normal; color: var(--ink-2); }
-.hero p { max-width: 46ch; color: var(--ink-2); }
+/* next step: the one thing to do now, and where it sits in the exam → learn → practice cycle */
+.next { display: grid; gap: var(--s3); }
+.next h1 { font-size: var(--t-2xl); line-height: 1.1; }
+.next p { max-width: 52ch; color: var(--ink-2); }
+.cycle { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.cycle__step { color: var(--ink-2); }
+.cycle__step.is-now { color: var(--pen); font-weight: 600; }
+.cycle__sep { color: var(--ink-2); }
 .papers { display: grid; }
 .paper {
   display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: var(--s4); align-items: center;
@@ -225,7 +229,7 @@ p { margin: 0; }
 .weak__row:last-child { border-bottom: 0; }
 button.weak__row { width: 100%; background: none; border-inline: 0; border-top: 0; padding-inline: 0; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
 button.weak__row:hover > span:first-child { color: var(--pen); }
-/* topic row: the name starts practice; the badge and the cards button sit on the right */
+/* topic row: the name starts practice; the badge sits on the right */
 .topic { align-items: center; flex-wrap: wrap; }
 .topic__name { flex: 1 1 220px; min-width: 0; min-height: 32px; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .topic__name:hover { color: var(--pen); }
@@ -233,21 +237,6 @@ button.weak__row:hover > span:first-child { color: var(--pen); }
 /* before-you-start page: one section per topic */
 .brief { display: grid; gap: var(--s5); padding-top: var(--s5); border-top: var(--bw) solid var(--ink); }
 .brief h3 { font-size: var(--t-lg); line-height: 1.2; }
-.brief__checks { display: grid; gap: var(--s2); }
-.check { border-bottom: var(--bw) solid var(--rule); padding-block: var(--s2); }
-.check summary { cursor: pointer; list-style: none; display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: var(--s2); font-size: var(--t-sm); font-weight: 500; }
-.check summary::-webkit-details-marker { display: none; }
-.check summary::before { content: "+"; font-family: var(--font-mono); font-weight: 600; color: var(--pen); }
-.check[open] summary::before { content: "−"; }
-.check summary:hover { color: var(--pen); }
-.check__a { display: grid; gap: var(--s1); padding: var(--s2) 0 var(--s1) calc(14px + var(--s2)); font-size: var(--t-sm); }
-.check__a p:first-child { font-weight: 600; }
-
-/* flashcards */
-.flash { display: grid; gap: var(--s4); align-content: start; min-height: 220px; }
-.flash__q { font-size: var(--t-lg); font-weight: 600; line-height: 1.3; text-wrap: balance; }
-.flash__a { display: grid; gap: var(--s4); padding-top: var(--s4); border-top: var(--bw) solid var(--rule); font-weight: 600; }
-.flash__why { display: grid; gap: var(--s1); padding: var(--s3) var(--s4); border-radius: var(--r3); background: var(--paper-2); color: var(--ink-2); font-size: var(--t-sm); font-weight: 400; }
 
 /* sheet (question) */
 /* Progress ticks are buttons: a 20px hit area with the 4px bar drawn by ::before. */
@@ -318,10 +307,10 @@ button.weak__row:hover > span:first-child { color: var(--pen); }
 .step__why { margin-top: var(--s1); color: var(--ink-2); }
 .step__why strong { color: var(--ink); }
 .rules li::before { content: "§"; font-family: var(--font-display); font-weight: 600; color: var(--pen); }
-details.work summary { cursor: pointer; list-style: none; display: flex; gap: var(--s2); align-items: center; }
-details.work summary::-webkit-details-marker { display: none; }
-details.work summary::before { content: "+"; font-family: var(--font-mono); font-weight: 600; color: var(--pen); width: 14px; }
-details.work[open] summary::before { content: "−"; }
+details.fold summary { cursor: pointer; list-style: none; display: flex; gap: var(--s2); align-items: center; }
+details.fold summary::-webkit-details-marker { display: none; }
+details.fold summary::before { content: "+"; font-family: var(--font-mono); font-weight: 600; color: var(--pen); width: 14px; }
+details.fold[open] summary::before { content: "−"; }
 
 /* results */
 .score { display: flex; align-items: center; gap: var(--s6); flex-wrap: wrap; padding-block: var(--s5); }
