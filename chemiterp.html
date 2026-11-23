@@ -354,7 +354,7 @@ details.fold[open] summary::before { content: "−"; }
 </style></head><body>
 <div id="app" class="app"></div>
 <script>
-/* ---------- Question bank: 7 practice papers x 12 problem types (3F and 3G are harder) ----------
+/* ---------- Question bank: 9 practice papers x 12 problem types (3F, 3G and 3H are harder; 3I is the hardest) ----------
    Scope: Ch 9 Thermochemistry, Ch 10 Gases, Ch 11 Intermolecular forces, Ch 14 Kinetics (see CLAUDE.md, "Exam scope"). */
 const KS = ['k₁', 'k₋₁', 'k₂', 'k₋₂'];
 const TSS = ['TS₁', 'TS₂'];
@@ -1462,6 +1462,405 @@ const EXAMS = [
     'Biggest barrier → smallest k: k₋₂. Smallest barrier → largest k: k₋₁. || This follows from the Arrhenius equation, k = A·e^(−Ea/RT): the higher the barrier, the smaller the fraction of collisions with enough energy to cross it. All steps have the same A, so the barriers alone decide the order of the k values.',
     'Step 2 has a smaller barrier of its own (65) than step 1 (70), but that does not make step 1 the slow one. || The intermediate B + C sits above the reactants, so it mostly falls straight back to {2A} + B (k₋₁ is the largest k) and very little of it exists at any moment.',
     'The reaction as a whole has to climb from {2A} + B, the lowest point before TS₂, all the way up to TS₂: 185 − 100 = 85. || That is more than the 70 needed to reach TS₁, so TS₂ controls the rate. What counts is the biggest climb from the lowest point reached so far, not the size of each step\'s own barrier.'] }),
+] },
+/* ================= EXAM 3H (harder) ================= */
+{ id: 'H', code: '3H', title: 'Practice exam', note: 'Harder versions of the same 12 question types', questions: [
+  { slot: 1, pts: 8,
+    prompt: 'Write the balanced formation reaction for calcium phosphate, {Ca3(PO4)2(s)}. Show the state of every chemical. The standard state of phosphorus is white phosphorus, {P4(s)}.',
+    parts: [{ type: 'formation', product: '{Ca3(PO4)2(s)}', rows: [
+      { el: 'Ca', options: ['Ca(s)', 'Ca(g)', '{Ca^2+(aq)}'], answer: 0, coef: 3 },
+      { el: 'P', options: ['{P4(s)}', 'P(s)', '{P4(g)}'], answer: 0, coef: 1 / 2 },
+      { el: 'O', options: O_OPTS, answer: 0, coef: 4 }] }],
+    steps: [
+      'A formation reaction makes exactly 1 mol of one compound from its elements, each in its standard state: the most stable form at 25 °C and 1 atm. || Starting every compound from the same point is what lets ΔH°f values be compared and combined.',
+      'Count atoms in {Ca3(PO4)2}: Ca = 3, P = 2 × 1 = 2, O = 2 × 4 = 8. || The 2 outside the parentheses multiplies everything inside them. Atoms are conserved, so every atom in the product must be supplied by an element on the left.',
+      'Standard states: Ca(s), {P4(s)}, {O2(g)}. || Calcium is a metal, so it is a solid of single atoms. White phosphorus is made of {P4} molecules, four P atoms in a small pyramid, and it is a solid at 25 °C. Oxygen atoms pair up into {O2}, a gas. An ion like {Ca^2+(aq)} is never used: a formation reaction starts from neutral elements.',
+      'Coefficients: Ca = 3, {P4} = 2 ÷ 4 = ½, {O2} = 8 ÷ 2 = 4. || The compound\'s coefficient is fixed at 1, so the elements take whatever numbers balance it. ½ mol of {P4} molecules holds ½ × 4 = 2 mol of P atoms, which is what the formula needs.',
+      'Answer: 3Ca(s) + ½ {P4(s)} + {4O2(g)} → {Ca3(PO4)2(s)}. || Check it: the atoms on the left add up to the formula, every element is in its standard state, and exactly 1 mol of product forms.'] },
+  { slot: 2, pts: 8,
+    prompt: 'Butane burns in a camping stove:<div class="eq">{2C4H10(g)} + {13O2(g)} → {8CO2(g)} + {10H2O(l)}    ΔH°rxn = −5755 kJ</div><p class="data">Molar masses: C = 12.011, H = 1.008, {O2} = 32.00 g/mol</p>a) What mass of butane, in grams, must burn to release 2.50 × 10³ kJ of heat?<br>b) Find the enthalpy change, in kJ, when 100.0 g of {O2(g)} is used up.',
+    parts: [num(50.5, { label: 'a) Mass of butane', unit: 'g', sf: 3, show: '50.5 g', traps: [
+      { v: 25.2, msg: 'The −5755 kJ is for 2 mol {C4H10}. One mole releases half of that, 2877.5 kJ, so it takes twice as many moles to release 2.50 × 10³ kJ.' },
+      { v: 328, msg: 'You used the coefficient of {O2}. The amount asked for is butane, so use its coefficient, 2.' }] }),
+      num(-1383, { label: 'b) Enthalpy change', signed: true, unit: 'kJ', sf: 4, show: '−1383 kJ', traps: [
+        { v: -8992, msg: 'You divided by 2, the coefficient of {C4H10}. Use the coefficient of the substance you have grams of: 13 for {O2}.' },
+        { v: -17984, msg: 'The −5755 kJ is for 13 mol {O2}. Divide by 13 to get the heat per mole of {O2}.' },
+        { v: -2767, msg: 'You used 16.00 g/mol, the mass of one mole of O atoms. Oxygen gas is {O2}: 32.00 g/mol.' }] })],
+    steps: [
+      'ΔH°rxn belongs to the equation as written: 2 mol of butane burn with 13 mol of {O2} and release 5755 kJ. || Heat is an extensive quantity, so it scales with how much reacts. The coefficients link the moles of each substance to that heat.',
+      'a) Heat released per mole of butane: 5755 kJ ÷ 2 mol = 2877.5 kJ/mol. Moles needed = 2.50 × 10³ kJ ÷ 2877.5 kJ/mol = 0.8688 mol. || This is the usual path run backwards: the heat fixes the moles, and the moles fix the mass. Released heat has ΔH < 0, but the sign cancels when heat is divided by heat per mole.',
+      'Molar mass of {C4H10} = 4(12.011) + 10(1.008) = 58.12 g/mol. Mass = 0.8688 mol × 58.12 g/mol = 50.5 g. || Moles convert to grams with the molar mass of the substance asked for.',
+      'b) Moles of {O2} = 100.0 g ÷ 32.00 g/mol = 3.125 mol. || Oxygen gas is made of two-atom molecules, so its molar mass is 2 × 16.00.',
+      'ΔH = 3.125 mol × (−5755 kJ ÷ 13 mol) = −1383 kJ. || The −5755 kJ comes with 13 mol of {O2}, so each mole of {O2} used goes with 442.7 kJ of heat. The sign stays negative because combustion is exothermic.'] },
+  { slot: 3, pts: 8,
+    prompt: 'Calcium carbide reacts with water to make acetylene gas, the fuel of old miners\' lamps:<div class="eq">{CaC2(s)} + {2H2O(l)} → {Ca(OH)2(s)} + {C2H2(g)}</div>a) Use the data table to calculate ΔH°rxn, in kJ.<br>b) Find the enthalpy change, in kJ, when 25.0 g of {CaC2} reacts with excess water.<p class="data">Molar mass: {CaC2} = 64.10 g/mol</p>',
+    data: [['{CaC2(s)}', '−59.8'], ['{H2O(l)}', '−285.8'], ['{H2O(g)}', '−241.8'], ['{Ca(OH)2(s)}', '−986.1'], ['{C2H2(g)}', '+226.7']],
+    parts: [num(-128.0, { label: 'a) ΔH°rxn', signed: true, unit: 'kJ', tol: 0.005, dp: 1, show: '−128.0 kJ', traps: [
+      { v: -216.0, msg: 'You used ΔH°f of {H2O(g)}. The water in this equation is a liquid, so use −285.8 kJ/mol.' },
+      { v: -581.4, msg: 'ΔH°f of {C2H2(g)} is positive, +226.7 kJ/mol. Keep its sign when you add up the products.' },
+      { v: -413.8, msg: 'You left out the coefficient of water. There are 2 mol of {H2O(l)}: 2(−285.8) = −571.6 kJ.' },
+      { v: -1390.8, msg: 'You added the reactant term instead of subtracting it. ΔH°rxn = products − reactants.' }] }),
+      num(-49.9, { label: 'b) Enthalpy change for 25.0 g', signed: true, unit: 'kJ', sf: 3, show: '−49.9 kJ', traps: [
+        { v: -3200, msg: 'You multiplied grams by kJ. Convert 25.0 g of {CaC2} to moles first.' }] })],
+    steps: [
+      'Enthalpy is a state function: ΔH depends only on where the reaction starts and ends, not on the path (Hess\'s law). || So picture two stages. First take the reactants apart into their elements: −Σ n·ΔH°f(reactants). Then build the products from those elements: +Σ n·ΔH°f(products). Adding the stages gives products − reactants.',
+      'Products: (−986.1) + (+226.7) = −759.4 kJ. || Both coefficients are 1. Acetylene has a positive ΔH°f: it is higher in enthalpy than the graphite and {H2} it is made from, and its sign has to be kept.',
+      'Reactants: (−59.8) + 2(−285.8) = −59.8 − 571.6 = −631.4 kJ. || Use {H2O(l)}, the state in the equation. The {H2O(g)} value is a distractor: vapor is 44.0 kJ/mol higher in enthalpy than liquid water.',
+      'a) ΔH°rxn = −759.4 − (−631.4) = −128.0 kJ. || Subtracting a negative number adds it, which is the step where sign errors usually happen. The result is negative, so the reaction gives off heat.',
+      'b) Moles of {CaC2} = 25.0 g ÷ 64.10 g/mol = 0.3900 mol. ΔH = 0.3900 mol × (−128.0 kJ ÷ 1 mol) = −49.9 kJ. || The −128.0 kJ belongs to 1 mol of {CaC2}, its coefficient in the equation, so the heat scales with the moles that react.'] },
+  { slot: 4, pts: 10,
+    prompt: 'a) A 45.0 g block of iron at 95.0 °C is dropped into 120.0 g of water at 22.0 °C in an insulated cup. Find the final temperature of the iron and the water. Assume no heat is lost to the cup or the air.<p class="data">Cs(iron) = 0.449 J/(g·°C). Cs(water) = 4.184 J/(g·°C)</p>b) Use Hess\'s law and the three equations to find ΔH, in kJ, for<div class="eq">{2N2(g)} + {5O2(g)} → {2N2O5(g)}</div><div class="eq">(1)  {N2(g)} + {O2(g)} → 2NO(g)    ΔH = +180.5 kJ<br>(2)  2NO(g) + {O2(g)} → {2NO2(g)}    ΔH = −114.1 kJ<br>(3)  {4NO2(g)} + {O2(g)} → {2N2O5(g)}    ΔH = −110.2 kJ</div>',
+    parts: [num(24.8, { label: 'a) Final temperature', unit: '°C', tol: 0.01, sf: 3, show: '24.8 °C', traps: [
+      { v: 58.5, msg: 'The midpoint would only be right if both objects took the same heat per degree. Water takes far more, so the final temperature stays close to the water\'s 22.0 °C.' },
+      { v: 41.9, msg: 'You left out the specific heats. Iron needs only 0.449 J to warm 1 g by 1 °C and water needs 4.184 J, so balance m·Cs·ΔT for each.' },
+      { v: 78.8, msg: 'You swapped the specific heats. Iron is 0.449 J/(g·°C) and water is 4.184 J/(g·°C).' }] }),
+      num(22.6, { label: 'b) ΔH for {2N2(g)} + {5O2(g)} → {2N2O5(g)}', signed: true, unit: 'kJ', tol: 0.01, dp: 1, show: '+22.6 kJ', traps: [
+        { v: -43.8, msg: 'The target has 2 mol of {N2}, so equations 1 and 2 are each needed twice. Multiply both, and their ΔH values, by 2.' },
+        { v: -699.4, msg: 'Equation 1 goes in as written, not reversed: {N2} is a reactant in the target. Keep +180.5 kJ and double it.' },
+        { v: 11.3, msg: 'That is ΔH for 1 mol of {N2O5}. The target equation makes 2 mol, so ΔH is twice as large.' }] })],
+    steps: [
+      'a) Heat lost by the iron = heat gained by the water: −m(Fe)·Cs(Fe)·(Tf − 95.0) = m(w)·Cs(w)·(Tf − 22.0). || Energy is conserved in the insulated cup. Heat flows from the hot iron into the cool water until both reach the same temperature Tf, so the joules the iron loses are exactly the joules the water gains.',
+      'Heat per degree: iron 45.0 × 0.449 = 20.21 J/°C, water 120.0 × 4.184 = 502.1 J/°C. || m·Cs is the heat each object takes to warm by 1 °C. The water needs about 25 times more heat per degree, so its temperature will barely move.',
+      'Solve: Tf = (20.21 × 95.0 + 502.1 × 22.0) ÷ (20.21 + 502.1) = (1920 + 11046) ÷ 522.3 = 24.8 °C. || This is an average of the two starting temperatures, weighted by m·Cs. Tf lies between 22.0 and 95.0 °C and much nearer the water.',
+      'b) Equation 1 × 2: {2N2(g)} + {2O2(g)} → 4NO(g), ΔH = 2(+180.5) = +361.0 kJ. || {N2} is a reactant in the target with a coefficient of 2. Doubling an equation doubles the amount that reacts, so it doubles ΔH.',
+      'Equation 2 × 2: 4NO(g) + {2O2(g)} → {4NO2(g)}, ΔH = 2(−114.1) = −228.2 kJ. || NO is not in the target, so it must cancel. Equation 1 now makes 4 NO, so equation 2 must use 4 NO.',
+      'Equation 3 as written: {4NO2(g)} + {O2(g)} → {2N2O5(g)}, ΔH = −110.2 kJ. || It uses exactly the 4 {NO2} that equation 2 made and gives the 2 {N2O5} the target needs.',
+      'Add: 4NO and {4NO2} cancel and the {O2} adds up to 2 + 2 + 1 = 5, leaving {2N2(g)} + {5O2(g)} → {2N2O5(g)}. ΔH = 361.0 − 228.2 − 110.2 = +22.6 kJ. || Enthalpy is a state function, so the path through NO and {NO2} gives the same ΔH as the direct reaction.'] },
+  { slot: 5, pts: 8,
+    prompt: 'A 2.75 L tank holds natural gas, a mixture of methane, {CH4(g)}, and ethane, {C2H6(g)}, at 18.0 °C. The total pressure is 108.2 kPa, and the partial pressure of ethane is 9.6 kPa.<p class="data">Molar masses: {CH4} = 16.04, {C2H6} = 30.07 g/mol. 1 atm = 101.325 kPa. R = 0.082057 L·atm/(mol·K)</p>a) Calculate the mass, in grams, of the gas in the tank.<br>b) Find the density of the mixture, in g/L.',
+    parts: [num(2.12, { label: 'a) Mass of the mixture', unit: 'g', tol: 0.015, sf: 3, show: '2.12 g', traps: [
+      { v: 215, msg: 'You used 108.2 as atm. With R = 0.082057 the pressure must be in atm: 108.2 kPa ÷ 101.325 = 1.068 atm.' },
+      { v: 34.4, msg: 'You used 18.0 for T. The ideal gas law needs kelvin: 18.0 + 273.15 = 291.15 K.' },
+      { v: 3.54, msg: 'You swapped the mole fractions. Ethane is only 9.6 ÷ 108.2 = 0.0887 of the moles.' },
+      { v: 1.97, msg: 'You treated all of the gas as {CH4}. 0.0887 of the moles are the heavier ethane.' }] }),
+      num(0.773, { label: 'b) Density of the mixture', unit: 'g/L', tol: 0.015, sf: 3, show: '0.773 g/L', traps: [
+        { v: 1.29, msg: 'You divided the wrong way. Density is mass ÷ volume: 2.12 g ÷ 2.75 L.' }] })],
+    steps: [
+      'Convert to the units of R: P = 108.2 ÷ 101.325 = 1.0679 atm, T = 18.0 + 273.15 = 291.15 K. || R = 0.082057 L·atm/(mol·K) only works with atm, L and K. 1 atm = 101325 Pa = 101.325 kPa.',
+      'Total moles: n = (1.0679 atm)(2.75 L) ÷ (0.082057 × 291.15 K) = 0.1229 mol. || In an ideal gas the particles do not interact, so PV = nRT counts both gases together.',
+      'χ({C2H6}) = 9.6 ÷ 108.2 = 0.0887 and χ({CH4}) = 1 − 0.0887 = 0.9113. || This is Dalton\'s law: a gas\'s share of the pressure equals its share of the moles. A mole fraction is a ratio of two pressures, so the kPa cancel.',
+      'Moles of each gas: n({CH4}) = 0.9113 × 0.1229 = 0.1120 mol and n({C2H6}) = 0.0887 × 0.1229 = 0.01091 mol.',
+      'a) Mass = 0.1120 × 16.04 + 0.01091 × 30.07 = 1.797 + 0.328 = 2.12 g. || Moles count particles, but particles of different gases have different masses, so each gas is multiplied by its own molar mass before adding.',
+      'b) d = 2.12 g ÷ 2.75 L = 0.773 g/L. || The mixture behaves like one gas with an average molar mass, 2.12 g ÷ 0.1229 mol = 17.3 g/mol, a little above pure methane because of the ethane.'] },
+  { slot: 6, pts: 8,
+    prompt: 'A weather balloon is filled with helium on the ground, where it holds 1.25 × 10³ L at 22.0 °C and 755 mmHg. It rises to a height where the pressure is 285 mmHg and the temperature is −35.0 °C. Assume no helium escapes.<p class="data">Molar mass: He = 4.003 g/mol. 1 atm = 760 mmHg. R = 0.082057 L·atm/(mol·K)</p>a) Find the volume of the balloon at that height, in L.<br>b) Find the density of the helium at that height, in g/L.',
+    parts: [num(2672, { label: 'a) Volume at the height', unit: 'L', sf: 3, show: '2.67 × 10³ L', traps: [
+      { v: 381, msg: 'The pressure ratio is upside down. The outside pressure drops, so the balloon expands: V₂ = V₁ × (P₁ ÷ P₂).' },
+      { v: 4104, msg: 'The temperature ratio is upside down. The gas cools, which shrinks it a little: multiply by T₂ ÷ T₁ = 238.15 ÷ 295.15.' },
+      { v: 3311, msg: 'You changed the pressure but not the temperature. The gas also cools from 295.15 K to 238.15 K, which shrinks it.' }] }),
+      num(0.0768, { label: 'b) Density at the height', unit: 'g/L', sf: 3, show: '0.0768 g/L', traps: [
+        { v: 58.4, msg: 'You used the pressure in mmHg. With R = 0.082057 the pressure must be in atm: 285 ÷ 760 = 0.375 atm.' },
+        { v: 0.164, msg: 'That is the density on the ground. Use the pressure and temperature at the height: 285 mmHg and −35.0 °C.' },
+        { v: 0.0594, msg: '−35.0 °C is 273.15 − 35.0 = 238.15 K. You added 35.0 instead of subtracting it.' }] })],
+    steps: [
+      'Both P and T change while n stays fixed, so combine Boyle\'s and Charles\'s laws: P₁V₁ ÷ T₁ = P₂V₂ ÷ T₂. || From PV = nRT, PV ÷ T = nR, which stays constant when no gas enters or leaves.',
+      'Kelvin: T₁ = 22.0 + 273.15 = 295.15 K, T₂ = −35.0 + 273.15 = 238.15 K. || Gas volume is proportional to absolute temperature. A negative Celsius temperature is still a positive kelvin temperature.',
+      'a) V₂ = V₁ × (P₁ ÷ P₂) × (T₂ ÷ T₁) = 1250 L × (755 ÷ 285) × (238.15 ÷ 295.15) = 1250 × 2.649 × 0.8069 = 2.67 × 10³ L. || The pressure ratio is a ratio of two mmHg values, so no conversion is needed. The lower outside pressure lets the gas expand a lot; the cold shrinks it only a little.',
+      'b) d = PM ÷ RT = (285 ÷ 760 atm)(4.003 g/mol) ÷ (0.082057 × 238.15 K) = 0.375 × 4.003 ÷ 19.54 = 0.0768 g/L. || This is PV = nRT with n = mass ÷ M, rearranged. Here the pressure must be in atm to match R.',
+      'Check: the mass of helium is fixed, so density × volume must agree. On the ground d = 0.164 g/L and 0.164 × 1250 = 205 g. At the height, 0.0768 × 2672 = 205 g. || The same helium spread over a larger volume is less dense.'] },
+  { slot: 7, pts: 8,
+    prompt: 'Chloroform, {CHCl3}, boils at 61.2 °C at 1 atm, and its ΔHvap = 31.4 kJ/mol.<p class="data">1 atm = 760 mmHg. R = 8.314 J/(mol·K)</p>a) Which forces act between {CHCl3} molecules in the liquid?<br>b) Find the vapor pressure of chloroform at 25.0 °C, in mmHg.<br>c) At what temperature, in °C, is its vapor pressure 100. mmHg?',
+    parts: [ch('a) Forces between {CHCl3} molecules', ['Dispersion only', 'Dispersion and dipole–dipole', 'Dispersion, dipole–dipole and hydrogen bonding', 'Ion–dipole'], 1),
+      num(193, { label: 'b) Vapor pressure at 25.0 °C', unit: 'mmHg', sf: 3, show: '193 mmHg', traps: [
+        { v: 2995, msg: 'Check the sign. 25.0 °C is below the boiling point, so the vapor pressure must be less than 760 mmHg.' },
+        { v: 32.3, msg: 'You used 10^x instead of eˣ to undo the natural log.' },
+        { v: 0.254, msg: 'That is the pressure in atm. Multiply by 760 to get mmHg.' },
+        { v: 759, msg: 'You used ΔHvap in kJ/mol with R in J/(mol·K). Convert: 31.4 kJ/mol = 31,400 J/mol.' }] }),
+      num(10.3, { label: 'c) Temperature', unit: '°C', tol: 0.03, sf: 3, show: '10.3 °C', traps: [
+        { v: 283.5, msg: 'That is the temperature in kelvin. The question asks for °C: 283.5 − 273.15 = 10.3 °C.' },
+        { v: 37.0, msg: 'You used log instead of ln. The Clausius–Clapeyron equation uses the natural log.' },
+        { v: 134.4, msg: 'Check the sign. A vapor pressure below 760 mmHg needs a temperature below the boiling point.' }] })],
+    steps: [
+      'a) {CHCl3} is tetrahedral with three C–Cl bonds and one C–H bond, so the bond dipoles do not cancel and the molecule is polar. || Cl is much more electronegative than C, so each C–Cl bond is polar, and the one C–H bond breaks the symmetry. Every molecule also has dispersion forces, which are strong here because of the three Cl atoms.',
+      'There is no hydrogen bonding: the only H is bonded to C, not to N, O or F. || So the forces are dispersion and dipole–dipole. Ion–dipole forces need ions, and a pure molecular liquid has none.',
+      'b) At the normal boiling point the vapor pressure is 760 mmHg. Use P₁ = 760 mmHg at T₁ = 61.2 + 273.15 = 334.35 K, T₂ = 25.0 + 273.15 = 298.15 K and ΔHvap = 31.4 × 10³ J/mol. || A liquid boils when its vapor pressure equals the outside pressure, and normal means 1 atm, so the boiling point is a known point on the curve.',
+      'ln(P₂ ÷ 760) = −(31.4 × 10³ ÷ 8.314)(1/298.15 − 1/334.35) = −3777 × 3.631 × 10⁻⁴ = −1.3715. || 1/T₂ is larger than 1/T₁ because T₂ is colder, so the right side is negative and P₂ comes out below 760.',
+      'P₂ = 760 × e^(−1.3715) = 760 × 0.2537 = 193 mmHg. || Chloroform is volatile: at room temperature its vapor pressure is already a quarter of an atmosphere.',
+      'c) 1/T₃ = 1/T₁ − R·ln(P₃ ÷ P₁) ÷ ΔHvap = 1/334.35 − 8.314 × ln(100. ÷ 760) ÷ 31,400 = 2.9909 × 10⁻³ + 5.370 × 10⁻⁴ = 3.5279 × 10⁻³ K⁻¹. || ln(100. ÷ 760) = −2.028 is negative, so 1/T₃ grows and T₃ falls.',
+      'T₃ = 283.5 K = 10.3 °C. || A lower vapor pressure means a colder liquid, as it must.'] },
+  { slot: 8, pts: 8,
+    prompt: 'Rank each set from lowest to highest. Assume otherwise identical conditions.',
+    parts: [ord('a) Increasing boiling point', ['{Cl2(l)}', '{ICl(l)}', '{Br2(l)}'], [0, 2, 1]),
+      ord('b) Increasing surface tension', ['{CH3CH2OH(l)}', '{C3H5(OH)3(l)}', '{C5H12(l)}'], [2, 0, 1]),
+      ord('c) Increasing vapor pressure at 25 °C', ['{CH3CH2SH(l)}', '{C7H16(l)}', '{CH3OH(l)}'], [1, 2, 0])],
+    steps: [
+      'a) {Cl2} < {Br2} < {ICl}. || {Cl2} and {Br2} are nonpolar, so dispersion decides. {Br2} (160 g/mol) has many more electrons than {Cl2} (71 g/mol) and boils far higher: 59 °C against −34 °C. {ICl} has almost the same mass as {Br2} (162 g/mol), so its dispersion is about the same, but I and Cl differ in electronegativity, so {ICl} is polar and adds dipole–dipole forces. It boils at 97 °C.',
+      'b) {C5H12} < {CH3CH2OH} < {C3H5(OH)3}. || Surface tension is the energy needed to stretch the surface. Molecules at the surface have neighbors on one side only, so the stronger the attractions, the harder they are pulled inward. Pentane has dispersion only. Ethanol has one O–H and hydrogen-bonds. Glycerol has three O–H groups, so each molecule is held by the most hydrogen bonds.',
+      'c) {C7H16} < {CH3OH} < {CH3CH2SH}. || Vapor pressure runs opposite to the strength of the attractions. Heptane has dispersion only, but at 100 g/mol it has so many electrons that its attractions beat methanol\'s hydrogen bonds (heptane boils at 98 °C, methanol at 65 °C). Ethanethiol is polar, but S is not electronegative enough for S–H to hydrogen-bond, so it has the weakest attractions here and boils at only 35 °C.'] },
+  { slot: 9, pts: 8,
+    prompt: 'Ammonia decomposes on a hot tungsten wire:<div class="eq">{2NH3(g)} → {N2(g)} + {3H2(g)}</div>The plot shows [{NH3}] against time. Find the reaction order and the rate constant, convert k to M/s, and find the half-life of this run.',
+    figure: { kind: 'plot', x: { label: 'Time, min', min: 0, max: 50, ticks: [0, 10, 20, 30, 40, 50] },
+      y: { label: '[NH3], M', min: 0, max: 5e-3, ticks: [0, 1e-3, 2e-3, 3e-3, 4e-3, 5e-3], fmt: 'sci' },
+      xs: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50], m: -6.00e-5, b: 4.00e-3, eq: 'y = −6.00E−05x + 4.00E−03' },
+    parts: [ch('Reaction order', ORDERS, 0, { inline: true }),
+      num(6.00e-5, { label: 'Rate constant k', tol: 0.01, sf: 3, show: '6.00 × 10⁻⁵' }),
+      ch('Units of k', ['min⁻¹', 'M·min⁻¹', 'M⁻¹·min⁻¹', 'M·s⁻¹'], 1, { inline: true }),
+      num(1.00e-6, { label: 'k in M/s', unit: 'M/s', sf: 3, show: '1.00 × 10⁻⁶ M/s', traps: [
+        { v: 3.60e-3, msg: 'You multiplied by 60. Less {NH3} is used per second than per minute, so divide by 60.' },
+        { v: 6.00e-5, msg: 'That is k in M/min. Divide by 60 s/min to get M/s.' }] }),
+      num(33.3, { label: 'Half-life of this run', unit: 'min', sf: 3, show: '33.3 min', traps: [
+        { v: 66.7, msg: 'That is the time for all of the {NH3} to be used up, [A]₀ ÷ k. Half of it is gone in half that time: t½ = [A]₀ ÷ 2k.' },
+        { v: 11552, msg: 'That is ln 2 ÷ k, the first-order formula. For zero order, t½ = [A]₀ ÷ 2k.' }] })],
+    steps: [
+      'The plot of [A] against t is a straight line, which matches the zero-order law [A] = −kt + [A]₀. || On a hot metal surface the reaction happens only at surface sites. When the gas covers every site, more {NH3} cannot speed it up, so the rate stays constant: rate = k[{NH3}]⁰ = k.',
+      'Slope = −k, so k = 6.00 × 10⁻⁵. || The line falls because {NH3} is used up, but a rate constant is always positive.',
+      'The y-axis is in M and the x-axis in min, so k = 6.00 × 10⁻⁵ M·min⁻¹. || For zero order, rate = k, so k has the units of a rate.',
+      'In M/s: 6.00 × 10⁻⁵ M/min ÷ 60 s/min = 1.00 × 10⁻⁶ M/s. || A second is 1/60 of a minute, so 60 times less {NH3} is used per second.',
+      'The intercept gives [A]₀ = 4.00 × 10⁻³ M. t½ = [A]₀ ÷ 2k = 4.00 × 10⁻³ ÷ (2 × 6.00 × 10⁻⁵) = 33.3 min. || Put [A] = ½[A]₀ into the zero-order law: ½[A]₀ = [A]₀ − kt½. Because the rate is constant, a zero-order half-life is proportional to [A]₀, and the remaining half is used up in the next 33.3 min.'] },
+  { slot: 10, pts: 8,
+    prompt: 'Nitrosyl chloride forms from nitric oxide and chlorine:<div class="eq">2NO(g) + {Cl2(g)} → 2NOCl(g)</div>Initial rates were measured at 25 °C:<div class="table-wrap"><table class="datatable"><thead><tr><th>Run</th><th>[NO], M</th><th>[{Cl2}], M</th><th>Initial rate, M/s</th></tr></thead><tbody><tr><td>1</td><td class="mono">0.0125</td><td class="mono">0.0255</td><td class="mono">2.27 × 10⁻⁵</td></tr><tr><td>2</td><td class="mono">0.0125</td><td class="mono">0.0510</td><td class="mono">4.54 × 10⁻⁵</td></tr><tr><td>3</td><td class="mono">0.0250</td><td class="mono">0.0255</td><td class="mono">9.08 × 10⁻⁵</td></tr></tbody></table></div>Write the rate law, find k and its units, and find the factor by which the rate changes if [NO] is tripled and [{Cl2}] is halved.',
+    parts: [{ type: 'exponents', label: 'Rate law: rate = k', species: ['[NO]', '[Cl2]'], answer: [2, 1] },
+      num(5.70, { label: 'Rate constant k', sf: 3, show: '5.70', traps: [
+        { v: 0.0712, msg: 'That uses rate = k[NO][{Cl2}]. Doubling [NO] (run 1 to run 3) quadruples the rate, so NO is second order: divide by [NO]².' }] }),
+      ch('Units of k', ['s⁻¹', 'M⁻¹·s⁻¹', 'M⁻²·s⁻¹', 'M·s⁻¹'], 2, { inline: true }),
+      num(4.5, { label: 'Rate changes by a factor of', tol: 0.01, show: '4.5', traps: [
+        { v: 1.5, msg: 'NO is second order, so tripling it gives 3² = 9, not 3. Factor = 9 × ½ = 4.5.' },
+        { v: 18, msg: 'Halving [{Cl2}] multiplies the rate by ½, not 2. Factor = 9 × ½ = 4.5.' }] })],
+    steps: [
+      'Initial-rates method: compare two runs where only one concentration changes. || At the very start almost nothing has reacted, so the concentrations are the ones put in, and the temperature, and so k, is the same in every run.',
+      'Runs 1 and 2: [NO] is fixed and [{Cl2}] doubles. The rate doubles: 4.54 ÷ 2.27 = 2. 2 = 2ⁿ, so n = 1. || A rate that changes by the same factor as the concentration means first order.',
+      'Runs 1 and 3: [{Cl2}] is fixed and [NO] doubles. The rate quadruples: 9.08 ÷ 2.27 = 4. 4 = 2ᵐ, so m = 2. || The rate changes by the square of the concentration change, so the reaction is second order in NO. Here the order happens to equal the coefficient, but only the data can show that.',
+      'Rate = k[NO]²[{Cl2}]. k = 2.27 × 10⁻⁵ ÷ (0.0125² × 0.0255) = 2.27 × 10⁻⁵ ÷ 3.984 × 10⁻⁶ = 5.70. || Any run gives the same k, because k depends only on temperature.',
+      'Units: M/s = k × M² × M, so k is in M⁻²·s⁻¹. || The overall order is 3, so k must cancel M³ and leave M/s.',
+      'Factor = 3² × (½)¹ = 9 × 0.5 = 4.5. || Each change is raised to its own order, and the factors are multiplied because the concentrations are multiplied in the rate law.'] },
+  { slot: 11, pts: 10,
+    prompt: 'Ethylene oxide decomposes in a first-order reaction:<div class="eq">{C2H4O(g)} → {CH4(g)} + CO(g)</div>The rate constant is 2.05 × 10⁻⁵ s⁻¹ at 380. °C and 2.57 × 10⁻⁴ s⁻¹ at 420. °C.<p class="data">R = 8.314 J/(mol·K)</p>a) Find Ea, in kJ/mol.<br>b) Find the half-life at 420. °C, in minutes.<br>c) A sample is held at 420. °C for 1.00 h. What percent of the ethylene oxide is left?',
+    parts: [num(238, { label: 'a) Activation energy Ea', unit: 'kJ/mol', sf: 3, show: '238 kJ/mol', traps: [
+      { v: 83.9, msg: 'You used °C. The Arrhenius equation needs kelvin: 380. + 273.15 = 653.15 K and 420. + 273.15 = 693.15 K.' },
+      { v: 103, msg: 'You used log instead of ln. The Arrhenius equation uses the natural log.' },
+      { v: 2.35, msg: 'You used R = 0.08206 L·atm/(mol·K). Ea is an energy, so use R = 8.314 J/(mol·K).' }] }),
+      num(45.0, { label: 'b) Half-life at 420. °C', unit: 'min', sf: 3, show: '45.0 min', traps: [
+        { v: 2697, msg: 'That is the half-life in seconds. k is in s⁻¹, so 0.693 ÷ k gives seconds. Divide by 60 for minutes.' },
+        { v: 64.9, msg: 'That is 1 ÷ k. For first order, t½ = ln 2 ÷ k = 0.693 ÷ k.' },
+        { v: 564, msg: 'You used k at 380. °C. The sample is at 420. °C, so use k = 2.57 × 10⁻⁴ s⁻¹.' }] }),
+      num(39.6, { label: 'c) Percent left after 1.00 h', unit: '%', sf: 3, show: '39.6 %', traps: [
+        { v: 60.4, msg: 'That is the percent that has reacted. The question asks for the percent left: 100 − 60.4 = 39.6 %.' },
+        { v: 98.5, msg: 'You used t = 60 s. 1.00 h = 3600 s, to match k in s⁻¹.' },
+        { v: 92.9, msg: 'You used k at 380. °C. The sample is at 420. °C.' }] })],
+    steps: [
+      'a) T₁ = 380. + 273.15 = 653.15 K, T₂ = 420. + 273.15 = 693.15 K. ln(k₂ ÷ k₁) = ln(2.57 × 10⁻⁴ ÷ 2.05 × 10⁻⁵) = ln(12.54) = 2.529. || The Arrhenius equation is built on absolute temperature. Only the ratio of the k values appears, so their units cancel.',
+      'Ea = R·ln(k₂ ÷ k₁) ÷ (1/T₁ − 1/T₂) = 8.314 × 2.529 ÷ (1/653.15 − 1/693.15) = 21.02 ÷ 8.835 × 10⁻⁵ = 2.38 × 10⁵ J/mol = 238 kJ/mol. || A 40 °C rise makes the reaction 12.5 times faster. Opening the strained three-membered ring takes a lot of energy, and a large Ea makes k very sensitive to temperature.',
+      'b) t½ = 0.693 ÷ k = 0.693 ÷ 2.57 × 10⁻⁴ s⁻¹ = 2697 s ÷ 60 = 45.0 min. || A first-order half-life depends only on k, not on how much is present, so it is set by the temperature.',
+      'c) 1.00 h = 3600 s. ln([A] ÷ [A]₀) = −kt = −(2.57 × 10⁻⁴ s⁻¹)(3600 s) = −0.9252, so [A] ÷ [A]₀ = e^(−0.9252) = 0.396 = 39.6 %. || The time must be in the same unit as k. As a check, 60 min is 1.33 half-lives, so a bit less than half should be left.'] },
+  energyQ({ R: 70, TS1: 160, I: 40, TS2: 120, P: 90 }, { therm: 1, small: 1, large: 3, ts: 0, steps: [
+    '{2D} sits above {2A} + B, so the overall reaction is endothermic. || The overall ΔH depends only on the first and last levels, not on the hills or the valley between them.',
+    'Barriers in diagram units: k₁ = 160 − 70 = 90, k₋₁ = 160 − 40 = 120, k₂ = 120 − 40 = 80, k₋₂ = 120 − 90 = 30. || Each barrier is an activation energy Ea: the energy the molecules need to reach the transition state. A forward step climbs from the valley on the left of its peak, and a reverse step climbs from the valley on the right.',
+    'Biggest barrier → smallest k: k₋₁. Smallest barrier → largest k: k₋₂. || This follows from the Arrhenius equation, k = A·e^(−Ea/RT): the higher the barrier, the smaller the fraction of collisions with enough energy to cross it. All steps have the same A, so the barriers alone decide the order of the k values.',
+    'The intermediate B + C sits below the reactants, so molecules collect there before the second climb. From that valley the climb to TS₂ is 120 − 40 = 80. || A deep valley can make the next step the slow one, so it has to be checked.',
+    'The climb from {2A} + B to TS₁ is 160 − 70 = 90, larger than 80, so TS₁ controls the rate. || What counts is the biggest climb from the lowest point reached so far. Here the first climb is still the biggest, even after the drop into the valley.'] })
+] },
+/* ================= EXAM 3I (hardest) ================= */
+{ id: 'I', code: '3I', title: 'Practice exam', note: 'Hardest: multi-step problems that combine ideas', questions: [
+  { slot: 1, pts: 8,
+    prompt: 'Write the balanced formation reaction for potassium alum, {KAl(SO4)2·12H2O(s)}, a hydrate with 12 water molecules per formula unit. Show the state of every chemical. The standard state of sulfur is {S8(s)}.',
+    parts: [{ type: 'formation', product: '{KAl(SO4)2·12H2O(s)}', rows: [
+      { el: 'K', options: ['K(s)', 'K(g)', '{K^+(aq)}'], answer: 0, coef: 1 },
+      { el: 'Al', options: ['Al(s)', 'Al(g)', '{Al^3+(aq)}'], answer: 0, coef: 1 },
+      { el: 'S', options: S_OPTS, answer: 0, coef: 1 / 4 },
+      { el: 'O', options: O_OPTS, answer: 0, coef: 10 },
+      { el: 'H', options: H_OPTS, answer: 0, coef: 12 }] }],
+    steps: [
+      'A formation reaction makes exactly 1 mol of one compound from its elements, each in its standard state: the most stable form at 25 °C and 1 atm. || Starting every compound from the same point is what lets ΔH°f values be compared and combined.',
+      'Count atoms in {KAl(SO4)2·12H2O}: K = 1, Al = 1, S = 2, O = 2 × 4 + 12 × 1 = 20, H = 12 × 2 = 24. || The water of hydration is part of the formula, so its O and H atoms count. The 2 after the parentheses multiplies the S and O inside them, and the 12 multiplies every atom in {H2O}.',
+      'Standard states: K(s), Al(s), {S8(s)}, {O2(g)}, {H2(g)}. || The water in the crystal is not a reactant: a formation reaction starts only from elements, so its H and O come from {H2} and {O2}. Metals are solids of single atoms, sulfur is {S8} rings, and hydrogen and oxygen are two-atom gases. Ions like {K^+(aq)} are never used.',
+      'Coefficients: K = 1, Al = 1, {S8} = 2 ÷ 8 = ¼, {O2} = 20 ÷ 2 = 10, {H2} = 24 ÷ 2 = 12. || Exactly 1 mol of the hydrate forms, so the elements take whatever numbers balance it. ¼ mol of {S8} rings holds 2 mol of S atoms.',
+      'Answer: K(s) + Al(s) + ¼ {S8(s)} + {10O2(g)} + {12H2(g)} → {KAl(SO4)2·12H2O(s)}. || Check it: the atoms on the left add up to the formula, water included, every element is in its standard state, and exactly 1 mol of product forms.'] },
+  { slot: 2, pts: 8,
+    prompt: 'Hydrazine and hydrogen peroxide react as a rocket propellant:<div class="eq">{N2H4(l)} + {2H2O2(l)} → {N2(g)} + {4H2O(g)}    ΔH°rxn = −642.2 kJ</div><p class="data">Molar masses: {N2H4} = 32.05, {H2O2} = 34.01 g/mol</p>a) 40.0 g of {N2H4} is mixed with 75.0 g of {H2O2}. Find the enthalpy change, in kJ, when the reaction runs until one reactant is used up.<br>b) With {H2O2} in excess, what mass of {N2H4}, in grams, must react to release 5.00 × 10³ kJ of heat?',
+    parts: [num(-708.1, { label: 'a) Enthalpy change', signed: true, unit: 'kJ', tol: 0.01, sf: 4, show: '−708.1 kJ', traps: [
+      { v: -801.5, msg: '{N2H4} is not the limiting reactant. 1.248 mol of {N2H4} needs 2.496 mol of {H2O2}, but only 2.205 mol is there, so {H2O2} runs out first.' },
+      { v: -1416.2, msg: 'The −642.2 kJ is for 2 mol {H2O2}. Divide the moles of {H2O2} by 2 before multiplying.' }] }),
+      num(249.5, { label: 'b) Mass of {N2H4}', unit: 'g', tol: 0.01, sf: [3, 4], show: '249.5 g', traps: [
+        { v: 499.1, msg: 'You used the coefficient of {H2O2}. The amount asked for is {N2H4}, and 1 mol of it goes with 642.2 kJ.' },
+        { v: 264.8, msg: 'You used the molar mass of {H2O2}. Convert moles of {N2H4} with 32.05 g/mol.' }] })],
+    steps: [
+      'ΔH°rxn belongs to the equation as written: 1 mol {N2H4} reacts with 2 mol {H2O2} and releases 642.2 kJ. || The heat depends on how much actually reacts, and a reaction stops when the first reactant runs out.',
+      'a) Moles: {N2H4} = 40.0 ÷ 32.05 = 1.248 mol, {H2O2} = 75.0 ÷ 34.01 = 2.205 mol. || Compare reactants in moles, because the equation counts particles, not grams.',
+      'All of the {N2H4} would need 2 × 1.248 = 2.496 mol of {H2O2}, but only 2.205 mol is there, so {H2O2} is the limiting reactant. || The reactant with less mass is not always the limiting one, and neither is the one with fewer moles: the 1 : 2 ratio in the equation decides.',
+      'Runs of the equation = 2.205 mol {H2O2} ÷ 2 = 1.103. ΔH = 1.103 × (−642.2 kJ) = −708.1 kJ. || Only the reactant that is used up sets the heat. The leftover 0.145 mol of {N2H4} does not react, so it releases nothing.',
+      'b) Moles of {N2H4} = 5.00 × 10³ kJ ÷ 642.2 kJ/mol = 7.786 mol. Mass = 7.786 × 32.05 = 249.5 g. || 642.2 kJ is released per mole of {N2H4} because its coefficient is 1. The sign cancels: released heat divided by released heat per mole gives a positive number of moles.'] },
+  { slot: 3, pts: 8,
+    prompt: 'Burning liquid benzene, {C6H6(l)}, in excess oxygen at constant pressure releases 41.83 kJ of heat per gram of benzene.<div class="eq">{2C6H6(l)} + {15O2(g)} → {12CO2(g)} + {6H2O(l)}</div><p class="data">Molar masses: C = 12.011, H = 1.008 g/mol</p>Use this and the data table to find ΔH°f of {C6H6(l)}, in kJ/mol.',
+    data: [['{CO2(g)}', '−393.5'], ['{H2O(l)}', '−285.8'], ['{H2O(g)}', '−241.8'], ['{O2(g)}', '0']],
+    parts: [num(49.1, { label: 'ΔH°f of {C6H6(l)}', signed: true, unit: 'kJ/mol', tol: 0.01, dp: 1, show: '+49.1 kJ/mol', traps: [
+      { v: 181.1, msg: 'You used ΔH°f of {H2O(g)}. The water in this equation is a liquid, so use −285.8 kJ/mol.' },
+      { v: -1584.7, msg: 'The equation burns 2 mol of benzene. Multiply the heat per mole, −3267.5 kJ/mol, by 2 to get ΔH°rxn for the equation as written.' },
+      { v: 98.2, msg: 'That is the value for 2 mol {C6H6}. ΔH°f is per mole, so divide by 2.' },
+      { v: -3176.6, msg: '41.83 kJ is the heat per gram. Turn it into heat per mole first: 41.83 kJ/g × 78.11 g/mol.' }] })],
+    steps: [
+      'Turn the heat per gram into heat per mole. Molar mass of {C6H6} = 6(12.011) + 6(1.008) = 78.11 g/mol. Heat = 41.83 kJ/g × 78.11 g/mol = 3267.5 kJ released per mol. || At constant pressure the heat equals ΔH. Released heat means ΔH is negative: −3267.5 kJ/mol.',
+      'The equation burns 2 mol, so ΔH°rxn = 2 × (−3267.5 kJ) = −6535.0 kJ. || ΔH°rxn belongs to the equation as written, so it is scaled to its coefficients.',
+      'ΔH°rxn = Σ n·ΔH°f(products) − Σ n·ΔH°f(reactants), with ΔH°rxn known and ΔH°f of benzene the unknown x. || It works in either direction because enthalpy is a state function (Hess\'s law).',
+      'Products: 12(−393.5) + 6(−285.8) = −4722.0 − 1714.8 = −6436.8 kJ. Reactants: 2x + 15(0) = 2x. || Use {H2O(l)}, the state in the equation; the {H2O(g)} value is a distractor. {O2(g)} is an element in its standard state, so its ΔH°f is 0.',
+      'Solve: −6535.0 = −6436.8 − 2x, so 2x = 98.2 kJ and x = +49.1 kJ/mol. || Divide by 2 because ΔH°f is defined for 1 mol. The positive value means benzene is higher in enthalpy than the graphite and {H2} it is made from.'] },
+  { slot: 4, pts: 10,
+    prompt: 'a) A bomb calorimeter is calibrated by burning 1.2040 g of benzoic acid, which releases 26.38 kJ per gram. The temperature rises by 3.145 °C. Find the heat capacity of the calorimeter, in kJ/°C.<br>b) In the same calorimeter, 0.6120 g of camphor, {C10H16O(s)}, is burned in excess {O2}. The temperature rises from 23.105 °C to 25.453 °C. Find ΔE of combustion per mole of camphor, in kJ/mol.<p class="data">Molar mass: {C10H16O} = 152.24 g/mol</p>c) Use Hess\'s law and the three equations to find ΔH, in kJ, for<div class="eq">{CS2(l)} + {2H2O(g)} → {CO2(g)} + {2H2S(g)}</div><div class="eq">(1)  {CS2(l)} + {3O2(g)} → {CO2(g)} + {2SO2(g)}    ΔH = −1076.1 kJ<br>(2)  {2H2S(g)} + {3O2(g)} → {2SO2(g)} + {2H2O(l)}    ΔH = −1124.0 kJ<br>(3)  {H2O(g)} → {H2O(l)}    ΔH = −44.0 kJ</div>',
+    parts: [num(10.10, { label: 'a) Heat capacity of the calorimeter', unit: 'kJ/°C', tol: 0.01, sf: [3, 4], show: '10.10 kJ/°C', traps: [
+      { v: 0.0990, msg: 'You divided the wrong way. C = q ÷ ΔT: the heat released, 1.2040 g × 26.38 kJ/g = 31.76 kJ, goes on top.' },
+      { v: 8.39, msg: '26.38 kJ is the heat for 1 g. The sample is 1.2040 g, so q = 1.2040 × 26.38 = 31.76 kJ.' }] }),
+      num(-5899, { label: 'b) ΔE per mole of camphor', signed: true, unit: 'kJ/mol', sf: 3, show: '−5.90 × 10³ kJ/mol', traps: [
+        { v: -38.7, msg: 'That is the heat per gram. Divide by the moles of camphor (0.004020 mol), not by its mass.' },
+        { v: -23.7, msg: 'That is the heat for 0.6120 g, not for 1 mol. Divide by the moles of camphor.' },
+        { v: -63942, msg: 'You used the final temperature, 25.453 °C, as ΔT. The calorimeter warms by 25.453 − 23.105 = 2.348 °C.' }] }),
+      num(-40.1, { label: 'c) ΔH for {CS2(l)} + {2H2O(g)} → {CO2(g)} + {2H2S(g)}', signed: true, unit: 'kJ', tol: 0.01, dp: 1, show: '−40.1 kJ', traps: [
+        { v: 47.9, msg: 'The target starts from water vapor, but equation 2 reversed uses liquid water. Add 2 × equation 3 to turn 2 {H2O(g)} into 2 {H2O(l)}.' },
+        { v: 135.9, msg: 'Equation 3 goes in as written: it turns {H2O(g)}, a reactant in the target, into {H2O(l)}. Add 2(−44.0) kJ, do not subtract it.' },
+        { v: -2288.1, msg: '{H2S} is a product in the target, so equation 2 must be reversed, which flips its ΔH to +1124.0 kJ.' },
+        { v: 3.9, msg: 'The target has 2 mol of {H2O(g)}, so equation 3 is needed twice: 2(−44.0) = −88.0 kJ.' }] })],
+    steps: [
+      'a) Heat from the standard: q = 1.2040 g × 26.38 kJ/g = 31.76 kJ. || Calibration burns a substance whose heat of combustion is known exactly, so the only unknown is how much the calorimeter warms per kJ.',
+      'C = q ÷ ΔT = 31.76 kJ ÷ 3.145 °C = 10.10 kJ/°C. || The heat capacity of the whole calorimeter (steel bomb, water and thermometer) is the heat it takes to warm by 1 °C. Once known, it turns any temperature rise into kJ.',
+      'b) ΔT = 25.453 − 23.105 = 2.348 °C. q(cal) = 10.10 kJ/°C × 2.348 °C = +23.71 kJ, so q(rxn) = −23.71 kJ. || Energy is conserved: all the heat the burning camphor releases is taken up by the calorimeter.',
+      'Moles of camphor = 0.6120 g ÷ 152.24 g/mol = 4.020 × 10⁻³ mol. ΔE = −23.71 kJ ÷ 4.020 × 10⁻³ mol = −5.90 × 10³ kJ/mol. || A bomb is sealed and rigid, so ΔV = 0 and no PV work is done (w = 0). The heat measured is therefore ΔE = q + w = q, not ΔH.',
+      'c) Keep equation 1: {CS2(l)} + {3O2(g)} → {CO2(g)} + {2SO2(g)}, ΔH = −1076.1 kJ. || {CS2} is a reactant and {CO2} a product in the target, each with a coefficient of 1.',
+      'Reverse equation 2: {2SO2(g)} + {2H2O(l)} → {2H2S(g)} + {3O2(g)}, ΔH = +1124.0 kJ. || {H2S} must be a product. Running a reaction backwards takes back the heat it released, so the sign flips. This also cancels the {2SO2} and {3O2} from equation 1.',
+      'Equation 3 × 2: {2H2O(g)} → {2H2O(l)}, ΔH = 2(−44.0) = −88.0 kJ. || After the first two steps the water on the left is liquid, but the target starts from vapor. Condensing the vapor supplies that liquid.',
+      'Add: {3O2}, {2SO2} and {2H2O(l)} cancel, leaving {CS2(l)} + {2H2O(g)} → {CO2(g)} + {2H2S(g)}. ΔH = −1076.1 + 1124.0 − 88.0 = −40.1 kJ. || Enthalpy is a state function, so this path gives the same ΔH as the direct reaction.'] },
+  { slot: 5, pts: 8,
+    prompt: 'A 1.50 L flask holds {N2(g)} at 745 mmHg. It is joined by a closed valve to a 500. mL flask that holds {CO2(g)} at 1.85 atm. Both flasks are at 25.0 °C. The valve is opened, and the gases mix through both flasks at the same temperature.<p class="data">Molar masses: {N2} = 28.01, {CO2} = 44.01 g/mol. 1 atm = 760 mmHg. R = 0.082057 L·atm/(mol·K)</p>a) Find the partial pressure of {N2} after mixing, in mmHg.<br>b) Find the total pressure after mixing, in atm.<br>c) Find the mass of the gas mixture, in grams.',
+    parts: [num(559, { label: 'a) P({N2}) after mixing', unit: 'mmHg', sf: 3, show: '559 mmHg', traps: [
+      { v: 993, msg: 'The volume ratio is upside down. {N2} spreads into a larger volume, so its pressure must drop: P₂ = 745 × (1.50 ÷ 2.00).' },
+      { v: 745, msg: 'Opening the valve gives the {N2} more room: 1.50 L + 0.500 L = 2.00 L. By Boyle\'s law its pressure falls.' }] }),
+      num(1.20, { label: 'b) Total pressure', unit: 'atm', sf: 3, show: '1.20 atm', traps: [
+        { v: 2.83, msg: 'You added the starting pressures. Each gas first expands into the whole 2.00 L, which lowers its pressure. Then add the new partial pressures.' },
+        { v: 1.85, msg: 'Each gas expands into the whole 2.00 L. Find both new partial pressures with Boyle\'s law, then add them.' }] }),
+      num(3.35, { label: 'c) Mass of the mixture', unit: 'g', tol: 0.015, sf: 3, show: '3.35 g', traps: [
+        { v: 39.9, msg: 'You used 25.0 for T. The ideal gas law needs kelvin: 25.0 + 273.15 = 298.15 K.' },
+        { v: 1281, msg: 'You used the {N2} pressure in mmHg. With R = 0.082057 it must be in atm: 745 ÷ 760 = 0.9803 atm.' },
+        { v: 3.70, msg: 'You swapped the molar masses. {N2} is 28.01 g/mol and {CO2} is 44.01 g/mol.' }] })],
+    steps: [
+      'After the valve opens, each gas fills the whole 2.00 L (1.50 L + 0.500 L) as if the other were not there. || Ideal gas particles do not interact, so each gas follows its own gas law, and by Dalton\'s law the total pressure is the sum of the partial pressures.',
+      'a) Boyle\'s law for {N2} (n and T fixed): P₂ = P₁ × (V₁ ÷ V₂) = 745 mmHg × (1.50 ÷ 2.00) = 559 mmHg. || The same number of molecules in a larger volume hit each part of the wall less often, so the pressure drops in proportion.',
+      'For {CO2}: 1.85 atm × 760 = 1406 mmHg, and P₂ = 1406 × (0.500 ÷ 2.00) = 351.5 mmHg. || {CO2} spreads into four times its volume, so its pressure falls to a quarter.',
+      'b) P(total) = 558.8 + 351.5 = 910.3 mmHg ÷ 760 = 1.20 atm. || Dalton\'s law: every mole of gas adds the same pressure, whatever the gas.',
+      'c) Mixing changes no amounts, so find the moles in each flask before mixing: n({N2}) = (0.9803 atm)(1.50 L) ÷ (0.082057 × 298.15 K) = 0.06010 mol and n({CO2}) = (1.85 atm)(0.500 L) ÷ (0.082057 × 298.15 K) = 0.03781 mol. || Kelvin, atm and L match the units of R.',
+      'Mass = 0.06010 × 28.01 + 0.03781 × 44.01 = 1.683 + 1.664 = 3.35 g. || Each gas is multiplied by its own molar mass. As a check, χ({CO2}) = 351.5 ÷ 910.3 = 0.386, and 0.03781 ÷ 0.09791 = 0.386: the share of the moles equals the share of the pressure.'] },
+  { slot: 6, pts: 8,
+    prompt: 'A 0.5747 g sample of an unknown metal M reacts completely with excess hydrochloric acid:<div class="eq">M(s) + 2HCl(aq) → {MCl2(aq)} + {H2(g)}</div>The {H2} is collected over water. The wet gas fills 223.5 mL at 24.0 °C, and the barometer reads 751.2 torr.<p class="data">P(H2O) at 24.0 °C = 22.4 torr. 1 atm = 760 torr. R = 0.082057 L·atm/(mol·K)</p>a) Find the moles of {H2} collected.<br>b) Find the molar mass of M.<br>c) Identify the metal.',
+    parts: [num(8.79e-3, { label: 'a) Moles of {H2}', unit: 'mol', tol: 0.015, sf: 3, show: '8.79 × 10⁻³ mol', traps: [
+      { v: 9.06e-3, msg: 'You used the barometer reading, 751.2 torr. Part of it comes from water vapor, so use the dry-gas pressure: 751.2 − 22.4 = 728.8 torr.' },
+      { v: 0.109, msg: 'You used 24.0 for T. The gas law needs kelvin: 24.0 + 273.15 = 297.15 K.' },
+      { v: 6.68, msg: 'You used the pressure in torr. With R = 0.082057 it must be in atm: 728.8 ÷ 760 = 0.9589 atm.' }] }),
+      num(65.4, { label: 'b) Molar mass of M', unit: 'g/mol', tol: 0.015, sf: 3, show: '65.4 g/mol', traps: [
+        { v: 63.4, msg: 'You used the barometer reading. Subtract the water vapor pressure first: that leaves fewer moles of {H2} and a larger molar mass.' },
+        { v: 32.7, msg: 'Check the mole ratio. 1 mol of M gives 1 mol of {H2}, so moles of M = moles of {H2}. The 2 belongs to HCl.' }] }),
+      ch('c) The metal is', ['Mg (24.31 g/mol)', 'Fe (55.85 g/mol)', 'Ni (58.69 g/mol)', 'Zn (65.38 g/mol)'], 3, { inline: true })],
+    steps: [
+      'The gas is wet: P({H2}) = 751.2 − 22.4 = 728.8 torr = 0.9589 atm. || The {H2} bubbles up through water, so the collected gas also holds water vapor at its vapor pressure. The barometer reading is the total, and by Dalton\'s law only the {H2} part counts.',
+      'a) n = PV ÷ RT = (0.9589 atm)(0.2235 L) ÷ (0.082057 × 297.15 K) = 8.79 × 10⁻³ mol. || mL to L and °C to K to match the units of R.',
+      'b) From the equation, 1 mol of M gives 1 mol of {H2}, so n(M) = 8.79 × 10⁻³ mol. M = 0.5747 g ÷ 8.790 × 10⁻³ mol = 65.4 g/mol. || The coefficients link the gas you can measure to the metal you cannot. A metal that forms {M^2+} gives up 2 electrons, which turn 2 {H^+} into one {H2}.',
+      'c) 65.4 g/mol matches zinc, Zn (65.38 g/mol). || Forgetting the water vapor gives 63.4 g/mol, which would point toward copper (63.55 g/mol), a metal that does not even react with HCl.'] },
+  { slot: 7, pts: 8,
+    prompt: 'Carbon tetrachloride, {CCl4}, has a vapor pressure of 12.13 kPa at 20.0 °C and 317 torr at 50.0 °C.<p class="data">1 atm = 760 torr = 101.325 kPa. R = 8.314 J/(mol·K)</p>a) Which forces act between {CCl4} molecules in the liquid?<br>b) Find ΔHvap of {CCl4}, in kJ/mol.<br>c) Find its normal boiling point, in °C.',
+    parts: [ch('a) Forces between {CCl4} molecules', ['Dispersion only', 'Dispersion and dipole–dipole', 'Dispersion, dipole–dipole and hydrogen bonding', 'Ion–dipole'], 0),
+      num(32.8, { label: 'b) ΔHvap', unit: 'kJ/mol', sf: 3, show: '32.8 kJ/mol', traps: [
+        { v: 85.7, msg: 'You mixed pressure units: 317 torr against 12.13 kPa. Convert first: 12.13 kPa × 760 ÷ 101.325 = 90.98 torr.' },
+        { v: 14.2, msg: 'You used log instead of ln. The Clausius–Clapeyron equation uses the natural log.' },
+        { v: 0.346, msg: 'You used °C. The equation needs kelvin: 293.15 K and 323.15 K.' }] }),
+      num(75.0, { label: 'c) Normal boiling point', unit: '°C', sf: 3, show: '75.0 °C', traps: [
+        { v: 348.1, msg: 'That is the boiling point in kelvin. The question asks for °C: 348.1 − 273.15 = 75.0 °C.' },
+        { v: 28.4, msg: 'Check the sign. 760 torr is above 317 torr, so the boiling point must be above 50.0 °C.' },
+        { v: 60.4, msg: 'You used log instead of ln. The Clausius–Clapeyron equation uses the natural log.' },
+        { v: 22.4, msg: 'You mixed units: 101.325 is 1 atm in kPa, but the other pressure is in torr. Use 760 torr.' }] })],
+    steps: [
+      'a) {CCl4} is tetrahedral with four identical C–Cl bonds. Each bond is polar, but the four dipoles point to the corners of a tetrahedron and cancel, so the molecule is nonpolar. || With no net dipole and no H atoms, only dispersion forces act. They are fairly strong because the four Cl atoms carry many electrons.',
+      'b) Put both pressures in the same unit: P₁ = 12.13 kPa × (760 torr ÷ 101.325 kPa) = 90.98 torr at T₁ = 293.15 K, and P₂ = 317 torr at T₂ = 323.15 K. || Only the ratio P₂ ÷ P₁ enters the equation, so any unit works as long as both match.',
+      'ln(317 ÷ 90.98) = 1.2483. 1/T₂ − 1/T₁ = 1/323.15 − 1/293.15 = −3.167 × 10⁻⁴ K⁻¹. || T₂ is higher, so 1/T₂ is smaller and the difference is negative.',
+      'ΔHvap = −R·ln(P₂ ÷ P₁) ÷ (1/T₂ − 1/T₁) = −8.314 × 1.2483 ÷ (−3.167 × 10⁻⁴) = 3.28 × 10⁴ J/mol = 32.8 kJ/mol. || Two measured points fix the slope of ln P against 1/T, and that slope is −ΔHvap ÷ R.',
+      'c) At the normal boiling point P = 760 torr. 1/T = 1/323.15 − 8.314 × ln(760 ÷ 317) ÷ 32,770 = 3.0946 × 10⁻³ − 2.218 × 10⁻⁴ = 2.8727 × 10⁻³ K⁻¹. || A liquid boils when its vapor pressure equals the outside pressure, and normal means 1 atm. Keep the unrounded ΔHvap.',
+      'T = 348.1 K = 75.0 °C. || It is above 50.0 °C, as it must be, since the vapor pressure has to rise from 317 to 760 torr.'] },
+  { slot: 8, pts: 8,
+    prompt: 'Rank each set from lowest to highest. Assume otherwise identical conditions.',
+    parts: [ord('a) Increasing boiling point', ['{CH3CH2CH2CH2OH(l)}', '{CH3CH2CH2CHO(l)}', '{C8H18(l)}'], [1, 0, 2]),
+      ord('b) Increasing enthalpy of vaporization', ['{CH3CH2CH2CH2OH(l)}', '{(CH3)3COH(l)}', '{CH3CH2OCH2CH3(l)}'], [2, 1, 0]),
+      ord('c) Increasing vapor pressure at 25 °C', ['{CH3CH2OH(l)}', '{C5H12(l)}', '{C8H18(l)}'], [2, 0, 1])],
+    steps: [
+      'a) {CH3CH2CH2CHO} < {CH3CH2CH2CH2OH} < {C8H18}. || Butanal (72 g/mol) is polar from its C=O but cannot hydrogen-bond with itself (bp 75 °C). 1-Butanol (74 g/mol) is the same size but has an O–H, so it hydrogen-bonds (bp 118 °C). Octane (114 g/mol) has dispersion only, but it is a long chain with many electrons and a large contact area, so its dispersion forces add up to more than butanol\'s hydrogen bonds plus dispersion (bp 126 °C). Compare sizes before assuming hydrogen bonding wins.',
+      'b) {CH3CH2OCH2CH3} < {(CH3)3COH} < {CH3CH2CH2CH2OH}. || All three are {C4H10O} (74 g/mol). Diethyl ether has no O–H, so it has only dipole–dipole and dispersion forces. Both alcohols hydrogen-bond, so they need more energy to vaporize. tert-Butanol is a compact, branched ball: its O–H is crowded by the methyl groups and its molecules touch less, so both its hydrogen bonds and its dispersion are weaker than in straight-chain 1-butanol.',
+      'c) {C8H18} < {CH3CH2OH} < {C5H12}. || Vapor pressure runs opposite to the strength of the attractions. Pentane (72 g/mol, dispersion only) escapes most easily. Ethanol hydrogen-bonds and is held more tightly. Octane also has dispersion only, but it is so large that its attractions are stronger than ethanol\'s, so it has the lowest vapor pressure of the three: about 14 torr against 59 torr for ethanol at 25 °C.'] },
+  { slot: 9, pts: 8,
+    prompt: 'Hydrogen peroxide decomposes on a catalyst:<div class="eq">{2H2O2(aq)} → {2H2O(l)} + {O2(g)}</div>The plot shows ln[{H2O2}] against time.<br>a) Find the reaction order and the rate constant, in s⁻¹.<br>b) How long, in minutes, does it take for 85.0 % of the {H2O2} to decompose?<br>c) Find [{H2O2}] after 45.0 min, in M.',
+    figure: { kind: 'plot', x: { label: 'Time, min', min: 0, max: 100, ticks: [0, 20, 40, 60, 80, 100] },
+      y: { label: 'ln[H2O2]', min: -2.4, max: 0, ticks: [-2.4, -2.0, -1.6, -1.2, -0.8, -0.4, 0], fmt: 'f1' },
+      xs: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], m: -0.0215, b: -0.163, eq: 'y = −0.0215x − 0.163' },
+    parts: [ch('a) Reaction order', ORDERS, 1, { inline: true }),
+      num(3.58e-4, { label: 'Rate constant k', unit: 's⁻¹', sf: 3, show: '3.58 × 10⁻⁴ s⁻¹', traps: [
+        { v: 0.0215, msg: 'That is k in min⁻¹, because the time axis is in minutes. Divide by 60 to get s⁻¹.' },
+        { v: 1.29, msg: 'You multiplied by 60. A fraction per second is smaller than a fraction per minute: divide by 60.' }] }),
+      num(88.2, { label: 'b) Time for 85.0 % to decompose', unit: 'min', sf: 3, show: '88.2 min', traps: [
+        { v: 7.56, msg: 'That is the time for 15.0 % to decompose. If 85.0 % has reacted, 15.0 % is left: [A] ÷ [A]₀ = 0.150.' },
+        { v: 38.3, msg: 'You used log instead of ln. The integrated rate law uses the natural log.' },
+        { v: 5294, msg: 'That is the time in seconds. Divide by 60 for minutes.' }] }),
+      num(0.323, { label: 'c) [{H2O2}] after 45.0 min', unit: 'M', sf: 3, show: '0.323 M', traps: [
+        { v: 1.13, msg: 'That is ln[{H2O2}], and it is negative. Undo the log: [{H2O2}] = e^(−1.131).' },
+        { v: 0.380, msg: 'That is the fraction left, e^(−kt). Multiply by [{H2O2}]₀ = e^(−0.163) = 0.850 M.' },
+        { v: 0.0740, msg: 'You used 10^x instead of eˣ to undo the natural log.' }] })],
+    steps: [
+      'The straight line is ln[A] against t, so the reaction is first order: ln[A] = −kt + ln[A]₀. || The rate is proportional to [{H2O2}], so the same fraction decomposes in every equal time interval. Only one of the three plots is straight for a given reaction, so the straight one identifies the order.',
+      'a) Slope = −k, so k = 0.0215 min⁻¹. In s⁻¹: 0.0215 ÷ 60 = 3.58 × 10⁻⁴ s⁻¹. || The x-axis is in minutes, so the slope gives k per minute. A fraction per minute is 60 times a fraction per second.',
+      'b) If 85.0 % decomposes, 15.0 % is left: ln(0.150) = −kt, so t = ln(1 ÷ 0.150) ÷ k = 1.897 ÷ 0.0215 min⁻¹ = 88.2 min. || Using k in min⁻¹ gives the time in minutes directly. Only the fraction left matters, not [A]₀, because first-order decay depends only on ratios.',
+      'c) ln[A] = −0.163 − (0.0215)(45.0) = −0.163 − 0.968 = −1.131. || The intercept is ln[A]₀ = −0.163, so [A]₀ = e^(−0.163) = 0.850 M.',
+      '[A] = e^(−1.131) = 0.323 M. || About 38 % of the peroxide is left, which fits: 45.0 min is about 1.4 half-lives (t½ = 0.693 ÷ 0.0215 = 32.2 min), and (½)^(1.4) = 0.38.'] },
+  { slot: 10, pts: 8,
+    prompt: 'In the iodine clock reaction, persulfate oxidizes iodide:<div class="eq">{S2O8^2-(aq)} + {3I^-(aq)} → {2SO4^2-(aq)} + {I3^-(aq)}</div>A small amount of thiosulfate, {S2O3^2-}, is added to every run. Initial rates at 25 °C:<div class="table-wrap"><table class="datatable"><thead><tr><th>Run</th><th>[{S2O8^2-}], M</th><th>[{I^-}], M</th><th>[{S2O3^2-}], M</th><th>Initial rate, M/s</th></tr></thead><tbody><tr><td>1</td><td class="mono">0.0400</td><td class="mono">0.0600</td><td class="mono">0.00200</td><td class="mono">2.64 × 10⁻⁵</td></tr><tr><td>2</td><td class="mono">0.0600</td><td class="mono">0.0600</td><td class="mono">0.00200</td><td class="mono">3.96 × 10⁻⁵</td></tr><tr><td>3</td><td class="mono">0.0400</td><td class="mono">0.0600</td><td class="mono">0.00500</td><td class="mono">2.64 × 10⁻⁵</td></tr><tr><td>4</td><td class="mono">0.0800</td><td class="mono">0.150</td><td class="mono">0.00200</td><td class="mono">1.32 × 10⁻⁴</td></tr></tbody></table></div>a) Write the rate law.<br>b) Find k and its units.<br>c) Find the initial rate when [{S2O8^2-}] = 0.0250 M, [{I^-}] = 0.0350 M and [{S2O3^2-}] = 0.0100 M.',
+    parts: [{ type: 'exponents', label: 'a) Rate law: rate = k', species: ['[S2O8^2-]', '[I^-]', '[S2O3^2-]'], answer: [1, 1, 0] },
+      num(0.0110, { label: 'b) Rate constant k', sf: 3, show: '0.0110', traps: [
+        { v: 5.50, msg: 'Thiosulfate is zero order: run 3 changes [{S2O3^2-}] and the rate stays the same. Leave it out of the rate law.' },
+        { v: 3.06, msg: 'The order in {I^-} is 1, not its coefficient 3. Runs 1 and 4: 5.0 = 2 × 2.5ⁿ, so n = 1.' }] }),
+      ch('Units of k', ['s⁻¹', 'M⁻¹·s⁻¹', 'M⁻²·s⁻¹', 'M·s⁻¹'], 1, { inline: true }),
+      num(9.63e-6, { label: 'c) Initial rate', unit: 'M/s', sf: 3, show: '9.63 × 10⁻⁶ M/s', traps: [
+        { v: 9.63e-8, msg: 'Thiosulfate is zero order, so [{S2O3^2-}] does not enter the rate law.' }] })],
+    steps: [
+      'Runs 1 and 2: only [{S2O8^2-}] changes, by 0.0600 ÷ 0.0400 = 1.5. The rate changes by 3.96 ÷ 2.64 = 1.5. 1.5 = 1.5ᵐ, so m = 1. || The factor does not have to be 2. Compare the rate ratio with the concentration ratio: they are equal, which means first order.',
+      'Runs 1 and 3: only [{S2O3^2-}] changes (× 2.5), and the rate does not change. 1 = 2.5ᵖ, so p = 0. || Thiosulfate reacts only with the {I3^-} after it forms, which is after the slow step, so it has no effect on the rate.',
+      'Runs 1 and 4: [{S2O8^2-}] doubles and [{I^-}] rises by 0.150 ÷ 0.0600 = 2.5 at the same time. The rate rises by 1.32 × 10⁻⁴ ÷ 2.64 × 10⁻⁵ = 5.0. || When two concentrations change at once, take out the part you already know: 5.0 = 2¹ × 2.5ⁿ, so 2.5ⁿ = 2.5 and n = 1.',
+      'Rate = k[{S2O8^2-}][{I^-}]. || The order in {I^-} is 1 even though its coefficient is 3: orders come from data, not from the balanced equation.',
+      'b) k = 2.64 × 10⁻⁵ M/s ÷ (0.0400 M × 0.0600 M) = 0.0110 M⁻¹·s⁻¹. || The overall order is 2, so k must cancel M² and leave M/s.',
+      'c) Rate = 0.0110 × 0.0250 × 0.0350 = 9.63 × 10⁻⁶ M/s. || [{S2O3^2-}] does not appear, because its order is 0.'] },
+  { slot: 11, pts: 10,
+    prompt: 'A drug in solution breaks down in a first-order reaction with Ea = 102 kJ/mol. At 25.0 °C, k = 3.46 × 10⁻⁵ s⁻¹.<p class="data">R = 8.314 J/(mol·K)</p>a) Find the half-life at 25.0 °C, in hours.<br>b) At what temperature, in °C, is the half-life only 1.00 h?<br>c) An enzyme lowers Ea by 15.0 kJ/mol and leaves the frequency factor A the same. By what factor does it speed up the reaction at 25.0 °C?',
+    parts: [num(5.56, { label: 'a) Half-life at 25.0 °C', unit: 'h', sf: 3, show: '5.56 h', traps: [
+      { v: 20033, msg: 'That is the half-life in seconds. Divide by 3600 s/h.' },
+      { v: 334, msg: 'That is the half-life in minutes. Divide by 60 again for hours.' },
+      { v: 8.03, msg: 'That is 1 ÷ k. For first order, t½ = ln 2 ÷ k = 0.693 ÷ k.' }] }),
+      num(38.0, { label: 'b) Temperature', unit: '°C', tol: 0.015, sf: 3, show: '38.0 °C', traps: [
+        { v: 311.1, msg: 'That is the temperature in kelvin. The question asks for °C: 311.1 − 273.15 = 38.0 °C.' },
+        { v: 119.5, msg: 'You mixed units of k: 0.693 h⁻¹ against 3.46 × 10⁻⁵ s⁻¹. Put the new k in s⁻¹ too: 0.693 ÷ 3600 s = 1.925 × 10⁻⁴ s⁻¹.' },
+        { v: 30.5, msg: 'You used log instead of ln. The Arrhenius equation uses the natural log.' },
+        { v: 13.1, msg: 'Check the sign. A shorter half-life needs a larger k, so the temperature must rise above 25.0 °C.' }] }),
+      num(425, { label: 'c) Speed-up factor', sf: 3, show: '425', traps: [
+        { v: 1.006, msg: 'You used Ea in kJ with R in J. Convert: 15.0 kJ/mol = 15,000 J/mol.' },
+        { v: 1.17, msg: 'k does not scale with Ea itself. With the same A, k(cat) ÷ k = e^(ΔEa/RT), where ΔEa is how much the barrier drops.' }] })],
+    steps: [
+      'a) t½ = ln 2 ÷ k = 0.693 ÷ 3.46 × 10⁻⁵ s⁻¹ = 2.003 × 10⁴ s ÷ 3600 s/h = 5.56 h. || k is in s⁻¹, so the formula gives seconds first.',
+      'b) A 1.00 h half-life needs k₂ = 0.693 ÷ 3600 s = 1.925 × 10⁻⁴ s⁻¹. || Both k values must be in the same unit, because the Arrhenius equation uses their ratio.',
+      'ln(k₂ ÷ k₁) = ln(1.925 × 10⁻⁴ ÷ 3.46 × 10⁻⁵) = ln(5.565) = 1.716. || The half-life is 5.56 times shorter, so k must be 5.56 times larger.',
+      '1/T₂ = 1/T₁ − R·ln(k₂ ÷ k₁) ÷ Ea = 1/298.15 − 8.314 × 1.716 ÷ 102,000 = 3.3540 × 10⁻³ − 1.399 × 10⁻⁴ = 3.2141 × 10⁻³ K⁻¹, so T₂ = 311.1 K = 38.0 °C. || Ea must be in J/mol to match R. A 13 °C rise is enough because Ea is large.',
+      'c) With the same A, k = A·e^(−Ea/RT), so k(cat) ÷ k = e^(15,000/RT). || A cancels in the ratio, and only the drop in the barrier, 15,000 J/mol, is left in the exponent.',
+      '15,000 ÷ (8.314 × 298.15) = 6.051, and e^(6.051) = 425. || Lowering the barrier by only 15 kJ/mol makes the reaction 425 times faster, because the fraction of collisions with enough energy depends exponentially on Ea. The enzyme gives a new path; it is not used up and does not change ΔH.'] },
+  { slot: 12, pts: 8,
+    prompt: 'The reaction {2A} + B → {2D} happens in two steps:<div class="eq">(1)  {2A} ⇌ C   (k₁, k₋₁)<br>(2)  B + C ⇌ {2D}   (k₂, k₋₂)</div>The energy diagram is drawn to scale. Energies relative to the reactants, in kJ/mol:<p class="data">{2A} + B = 0, TS₁ = +95, B + C = −40, TS₂ = +75, {2D} = −25</p>Assume the frequency factors A are the same for every elementary step. In part e, a catalyst lowers TS₂ to +45 kJ/mol and changes nothing else.',
+    figure: { kind: 'energy', levels: { R: 0, TS1: 95, I: -40, TS2: 75, P: -25 } },
+    parts: [
+      ch('a) Is the overall reaction {2A} + B → {2D}:', THERM, 0, { inline: true }),
+      ch('b) Which rate constant is the smallest?', KS, 1, { inline: true }),
+      ch('Which rate constant is the largest?', KS, 0, { inline: true }),
+      ch('c) Which transition state controls the overall rate?', TSS, 1, { inline: true }),
+      num(115, { label: 'd) Overall activation energy', unit: 'kJ/mol', tol: 0.01, show: '115 kJ/mol', traps: [
+        { v: 95, msg: 'That is the climb from the reactants to TS₁, the highest point. But the molecules first drop into the B + C valley at −40 kJ/mol, and the climb from there to TS₂ is bigger: 75 − (−40) = 115.' },
+        { v: 75, msg: 'That is the height of TS₂ above the reactants. The climb to TS₂ starts from the B + C valley at −40 kJ/mol, not from 0.' },
+        { v: 135, msg: 'That is the barrier for k₋₁, the reverse of step 1. The forward reaction never climbs from B + C back over TS₁.' }] }),
+      ch('e) With the catalyst, which transition state controls the rate?', TSS, 0, { inline: true }),
+      num(95, { label: 'New overall activation energy', unit: 'kJ/mol', tol: 0.01, show: '95 kJ/mol', traps: [
+        { v: 85, msg: 'That is the new climb to TS₂, 45 − (−40). The climb to TS₁, 95, is now the biggest, so it sets the rate.' },
+        { v: 115, msg: 'The catalyst lowered TS₂ by 30 kJ/mol, so the old barrier is gone. Compare the new climbs: 95 to TS₁ and 85 to TS₂.' }] })],
+    steps: [
+      '{2D} at −25 kJ/mol sits below {2A} + B at 0, so the overall reaction is exothermic, ΔH = −25 kJ. || The overall ΔH depends only on the first and last levels, not on the hills or the valley between them.',
+      'Barriers: k₁ = 95 − 0 = 95, k₋₁ = 95 − (−40) = 135, k₂ = 75 − (−40) = 115, k₋₂ = 75 − (−25) = 100 kJ/mol. || A forward step climbs from the valley on the left of its peak, and a reverse step from the valley on the right. Subtracting a negative energy adds it.',
+      'Biggest barrier → smallest k: k₋₁. Smallest barrier → largest k: k₁. || With the same A, k = A·e^(−Ea/RT), so the barriers alone set the order of the k values.',
+      'The intermediate B + C sits 40 kJ/mol below the reactants, so molecules collect there. From that valley the climb to TS₂ is 115, more than the 95 needed to reach TS₁ from the start. || So TS₂ controls the rate even though TS₁ is drawn higher. What counts is the biggest climb from the lowest point reached so far, and that climb, 115 kJ/mol, is the overall activation energy.',
+      'With the catalyst, TS₂ = +45 and the climb from B + C is 45 − (−40) = 85. The climb to TS₁ is still 95. || Now the first climb is the biggest, so TS₁ controls and the overall activation energy drops from 115 to 95 kJ/mol. Lowering one barrier helps only until another step becomes the slow one.',
+      'ΔH is still −25 kJ: a catalyst changes the path, not the start or the end. || It lowers the barrier of a step equally in both directions, so it speeds up the forward and the reverse reaction.'] }
 ] }
 ];
 
@@ -2561,10 +2960,10 @@ function formulaSheet() {
     <dt>Standard enthalpy</dt><dd>ΔH°<sub>rxn</sub> = ΣΔH°<sub>f</sub>(products) − ΣΔH°<sub>f</sub>(reactants)</dd>
     <dt>Ideal gas, Dalton</dt><dd><i>PV</i> = <i>nRT</i><br><i>P</i><sub>total</sub> = <i>P</i><sub>A</sub> + <i>P</i><sub>B</sub> + …<br><i>T</i><sub>K</sub> = <i>T</i><sub>°C</sub> + 273.15<br><i>d</i> = <i>PM</i>/<i>RT</i><br>1 atm = 760 mmHg = 760 torr = 101325 Pa</dd>
     <dt>Clausius–Clapeyron</dt><dd>ln <i>P</i> = <i>b</i> − <span class="frac"><span>ΔH<sub>vap</sub></span><span><i>RT</i></span></span><br>ln<span class="frac"><span><i>P</i><sub>2</sub></span><span><i>P</i><sub>1</sub></span></span> = −<span class="frac"><span>ΔH<sub>vap</sub></span><span><i>R</i></span></span>(<span class="frac"><span>1</span><span><i>T</i><sub>2</sub></span></span> − <span class="frac"><span>1</span><span><i>T</i><sub>1</sub></span></span>)</dd>
-    <dt>Rate laws</dt><dd>for <i>a</i>A → products, rate = −<span class="frac"><span>1</span><span><i>a</i></span></span><span class="frac"><span>d[A]</span><span>d<i>t</i></span></span></dd>
-    <dt>0th order</dt><dd>rate = <i>k</i><br>[A] = [A]<sub>0</sub> − <i>akt</i><br><i>t</i><sub>½</sub> = <span class="frac"><span>[A]<sub>0</sub></span><span>2<i>ak</i></span></span></dd>
-    <dt>1st order</dt><dd>rate = <i>k</i>[A]<br>ln<span class="frac"><span>[A]</span><span>[A]<sub>0</sub></span></span> = −<i>akt</i><br><i>t</i><sub>½</sub> = <span class="frac"><span>ln 2</span><span><i>ak</i></span></span></dd>
-    <dt>2nd order</dt><dd>rate = <i>k</i>[A]<sup>2</sup><br><span class="frac"><span>1</span><span>[A]</span></span> − <span class="frac"><span>1</span><span>[A]<sub>0</sub></span></span> = <i>akt</i><br><i>t</i><sub>½</sub> = <span class="frac"><span>1</span><span>[A]<sub>0</sub><i>ak</i></span></span></dd>
+    <dt>Rate laws</dt><dd>for <i>a</i>A → products, rate = −<span class="frac"><span>1</span><span><i>a</i></span></span><span class="frac"><span>d[A]</span><span>d<i>t</i></span></span><br>Integrated laws below use the loss of A: −<span class="frac"><span>d[A]</span><span>d<i>t</i></span></span> = <i>k</i>[A]<sup><i>n</i></sup></dd>
+    <dt>0th order</dt><dd>rate = <i>k</i><br>[A] = [A]<sub>0</sub> − <i>kt</i><br><i>t</i><sub>½</sub> = <span class="frac"><span>[A]<sub>0</sub></span><span>2<i>k</i></span></span></dd>
+    <dt>1st order</dt><dd>rate = <i>k</i>[A]<br>ln<span class="frac"><span>[A]</span><span>[A]<sub>0</sub></span></span> = −<i>kt</i><br><i>t</i><sub>½</sub> = <span class="frac"><span>ln 2</span><span><i>k</i></span></span></dd>
+    <dt>2nd order</dt><dd>rate = <i>k</i>[A]<sup>2</sup><br><span class="frac"><span>1</span><span>[A]</span></span> − <span class="frac"><span>1</span><span>[A]<sub>0</sub></span></span> = <i>kt</i><br><i>t</i><sub>½</sub> = <span class="frac"><span>1</span><span>[A]<sub>0</sub><i>k</i></span></span></dd>
     <dt>Arrhenius</dt><dd><i>k</i> = <i>A</i>·e<sup>−<i>E</i><sub>a</sub>/<i>RT</i></sup><br>ln<span class="frac"><span><i>k</i><sub>2</sub></span><span><i>k</i><sub>1</sub></span></span> = −<span class="frac"><span><i>E</i><sub>a</sub></span><span><i>R</i></span></span>(<span class="frac"><span>1</span><span><i>T</i><sub>2</sub></span></span> − <span class="frac"><span>1</span><span><i>T</i><sub>1</sub></span></span>)</dd>
   </dl></section>`;
 }

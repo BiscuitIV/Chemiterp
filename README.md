@@ -25,7 +25,7 @@ Equilibrium and acid–base questions were removed because this year's lectures 
 
 The single HTML file is built from three source files in `src/`:
 
-- `src/data.js` holds the question bank: `SKILLS` (topic names and "rules to remember"), `EXAMS` (7 exams x 12 questions, with answers, mistake messages and worked steps that explain the chemistry behind each move; 3F and 3G are harder) and `DRILLS` (5 topic-practice sets x 12 questions, used only by practice mode, so practice never repeats an exam question).
+- `src/data.js` holds the question bank: `SKILLS` (topic names and "rules to remember"), `EXAMS` (9 exams x 12 questions, with answers, mistake messages and worked steps that explain the chemistry behind each move; 3F, 3G and 3H are harder, and 3I is the hardest) and `DRILLS` (5 topic-practice sets x 12 questions, used only by practice mode, so practice never repeats an exam question).
 - `src/app.js` holds the app logic: rendering, grading, practice mode, the study cycle and saved progress (scores, topic stats, past attempts and the run in progress).
 - `src/head.html` holds the title and all CSS. Design tokens are in `:root` at the top.
 
