@@ -1,8 +1,8 @@
-# CHEM 135 Exam 3 Trainer
+# CHEM 135 Final Exam Trainer
 
-Open `chemiterp.html` in any browser. It is one self-contained file and needs no install.
+Open `chemiterp.html` in any browser. It is one self-contained file and needs no install. It shows only the Final Exam trainer; the older Exam 3 trainer is hidden (its source stays in `src/data.js`, see below).
 
-## What it covers
+## Exam 3 (hidden)
 
 Exam 3 covers Ch 9 Thermochemistry, Ch 10 Gases, Ch 11 Intermolecular forces and Ch 14 Kinetics. Every set has the same 12 question types, worth 100 points in total:
 
@@ -21,21 +21,23 @@ Exam 3 covers Ch 9 Thermochemistry, Ch 10 Gases, Ch 11 Intermolecular forces and
 
 Equilibrium and acid–base questions were removed because this year's lectures do not cover them. See `CLAUDE.md`, "Exam scope".
 
+## Final Exam trainer
+
+`chemiterp.html` covers the cumulative final, modeled on the two old finals: 20 question types worth 200 points, from classifying substances and naming compounds through kinetics, acid–base, redox balancing, electrochemistry and organic names. It has six practice finals, FA to FF, each harder than the one before, plus five topic-practice sets. The formula sheet includes a periodic table. Formulas, ion lists, products and equations are typed and checked; write charges after `^`, like `Fe^3+` or `SO4^2-`, and electrons as `e^-`.
+
 ## Editing
 
-The single HTML file is built from three source files in `src/`:
+The HTML file is built from the source files in `src/`:
 
-- `src/data.js` holds the question bank: `SKILLS` (topic names and "rules to remember"), `EXAMS` (10 exams x 12 questions, with answers, mistake messages and worked steps that explain the chemistry behind each move; 3F, 3G and 3H are harder, and 3I and 3J are the hardest) and `DRILLS` (5 topic-practice sets x 12 questions, used only by practice mode, so practice never repeats an exam question).
+- `src/data.js` holds the hidden Exam 3 bank (not built; uncomment the last line of `build.sh` to build it as `exam3.html`): `SKILLS` (topic names and "rules to remember"), `EXAMS` (10 exams x 12 questions, with answers, mistake messages and worked steps that explain the chemistry behind each move; 3F, 3G and 3H are harder, and 3I and 3J are the hardest) and `DRILLS` (5 topic-practice sets x 12 questions, used only by practice mode, so practice never repeats an exam question).
+- `src/final-data.js` holds the Final bank in the same shape: 6 papers and 5 practice sets of 20 questions, with `BOOK` (page settings) and `PTABLE` (periodic table).
 - `src/app.js` holds the app logic: rendering, grading, practice mode, the study cycle and saved progress (scores, topic stats, past attempts and the run in progress).
 - `src/head.html` holds the title and all CSS. Design tokens are in `:root` at the top.
 
-Rebuild after editing (macOS/Linux):
+Rebuild after editing:
 
 ```sh
-{ echo '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'; \
-  sed 's#</style>#</style></head><body>#' src/head.html; \
-  echo '<div id="app" class="app"></div>'; echo '<script>'; cat src/data.js; echo; cat src/app.js; \
-  echo '</script>'; echo '</body></html>'; } > chemiterp.html
+sh build.sh
 ```
 
 On Windows, run it in Git Bash.
@@ -44,6 +46,6 @@ On Windows, run it in Git Bash.
 
 Chemical formulas go in braces. Digits after a letter become subscripts and `^` makes a charge: `{SO4^2-}` shows as SO₄²⁻.
 
-Part types: `num` (with `signed`, `unit`, `tol` or `atol`, `traps`, `sf` or `dp` for the expected precision), `choice`, `order`, `formation`, `exponents`.
+Part types: `grid`, `formula`, `species`, `equation` (Final), `num` (with `signed`, `unit`, `tol` or `atol`, `traps`, `sf` or `dp` for the expected precision), `choice`, `order`, `formation`, `exponents`.
 Write each worked step as `action || reason`: what to do, then why it works. The reason shows under the action in a quieter color, and numbers are bolded automatically.
-The question's `slot` (1-12) links it to its topic in `SKILLS` and to practice mode.
+The question's `slot` (1-12, or 1-20 in the Final) links it to its topic in `SKILLS` and to practice mode.

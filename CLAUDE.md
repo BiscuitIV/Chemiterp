@@ -4,34 +4,33 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-CHEM 135 Exam 3 Trainer: a single self-contained HTML page (`chemiterp.html`) with no dependencies, package manager, tests or linter. Open it in a browser to run it. Fonts load from Google Fonts; everything else is inline.
+CHEM 135 Final Exam trainer: one self-contained HTML page (`chemiterp.html`) with no dependencies, package manager, tests or linter. Open it in a browser to run it. The site shows only the Final. The older Exam 3 trainer is hidden: its bank (`src/data.js`) and docs below are kept, but `build.sh` no longer builds it (uncomment its last line to get `exam3.html`). Fonts load from Google Fonts; everything else is inline.
 
 ## Build
 
-`chemiterp.html` is concatenated from `src/head.html` (title + all CSS), `src/data.js` (question bank) and `src/app.js` (logic). Rebuild with:
+The page is concatenated from `src/head.html` (title + all CSS), a question bank and `src/app.js` (logic): `src/final-data.js` → `chemiterp.html`, with the `<title>` swapped to "Chemiterp · Final". Rebuild with:
 
 ```sh
-{ echo '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'; \
-  sed 's#</style>#</style></head><body>#' src/head.html; \
-  echo '<div id="app" class="app"></div>'; echo '<script>'; cat src/data.js; echo; cat src/app.js; \
-  echo '</script>'; echo '</body></html>'; } > chemiterp.html
+sh build.sh
 ```
 
 Run it in Git Bash. It reproduces the built file exactly, so edit `src/` only and rebuild.
 
-Syntax check: `node --check src/app.js` (also `src/data.js`).
+Syntax check: `node --check src/app.js` (also `src/data.js` and `src/final-data.js`).
+
+**Bank config.** Each bank file defines `BOOK`, which `app.js` reads instead of hard-coding one exam: `mark` (brand line), `store` / `session` (localStorage keys), `formula` (the formula sheet's `<dt>/<dd>` HTML), `ptable` (Final only: draws `PTABLE`, `[symbol, molar mass]` by atomic number, as a periodic table in the formula drawer), `signMsg` / `posMsg` (per-slot messages for a right size with the wrong sign, or a negative value that cannot be) and `other` (an optional `{href, label}` link in the top bar; neither bank sets it now). Question counts, paper totals and topic counts are computed from the bank (`examTotal`), and score badges use the percentage.
 
 ## Architecture (`src/app.js`)
 
 - **Single global state `S`** (view, mode `exam`|`practice`, examId, queue, idx, drafts, graded, menu, formula, plus `step` (`'learn'`|`'practice'` when the run is that step of the study cycle, else null), `attemptAt` (finish time of the attempt on the results page), `blind` (answers hidden until Submit, always on for exams), `done` (run finished, sheet shows graded questions for review) and `t0`/`t1` (exam clock)). Results and summaries are derived from `queue` + `graded` (`sessionRows`). Every change mutates `S` and then calls `render()`. `render()` replaces `#app`'s `innerHTML` with one of `homeView` / `briefView` / `sheetView` / `resultsView` / `practiceDoneView`. Views are template-string functions. There is no framework and no diffing.
 - **Events are delegated.** One click listener on the root dispatches on `data-act` (with `data-v` as its argument). Form fields use `data-in` and are handled in `onField`. To add an action, add a `data-act` value and a `case` in the switch.
 - **Question refs.** A queue entry is `{e: examId, s: slot, n?: practiceRun, w?: 1}`. `keyOf(ref)` keys `S.drafts`/`S.graded`. The `n` suffix keeps each practice run's answers separate from the same question answered in an exam. `w` marks a worked example: an exam question shown read-only with the student's graded answer (its key ends in `:w`); `sessionRows` leaves these out of scores.
-- **Slots tie everything together.** Every exam has the same 12 question types in the same order. `slot` 1–12 links a question to `SKILLS[slot]` (topic name + rules). Topic practice (`startPractice`, `refsFor`) pulls the same slot from the topic-practice sets in `DRILLS`. Only the study cycle's practice step re-asks an exam question. `examById` looks up both `EXAMS` and `DRILLS`.
-- **Grading.** `gradeQ` → `gradePart` per part type (`num`, `choice`, `order`, `formation`, `exponents`). `num` supports `tol` (relative), `atol`, `signed`, `unit`, `traps` (known wrong answers with targeted mistake messages), and `sf` / `dp` (accepted sig figs or decimal places, a number or an array). A right answer with the wrong precision gets a note, not a deduction. Each part returns a `score` from 0 to 1 (`order` and `exponents` give partial scores); `gradeQ` turns the weighted share into half points, and a partly right answer never rounds to full marks or to zero.
+- **Slots tie everything together.** Every exam in a bank has the same question types in the same order (12 for Exam 3, 20 for the Final). `slot` links a question to `SKILLS[slot]` (topic name + rules). Topic practice (`startPractice`, `refsFor`) pulls the same slot from the topic-practice sets in `DRILLS`. Only the study cycle's practice step re-asks an exam question. `examById` looks up both `EXAMS` and `DRILLS`.
+- **Grading.** `gradeQ` → `gradePart` per part type (`num`, `choice`, `order`, `formation`, `exponents`, and for the Final `grid`, `formula`, `species`, `equation`; see "Typed answers" below). `num` supports `tol` (relative), `atol`, `signed`, `unit`, `traps` (known wrong answers with targeted mistake messages), and `sf` / `dp` (accepted sig figs or decimal places, a number or an array). A right answer with the wrong precision gets a note, not a deduction. Each part returns a `score` from 0 to 1 (`order` and `exponents` give partial scores); `gradeQ` turns the weighted share into half points, and a partly right answer never rounds to full marks or to zero.
 - **Study cycle.** The home page leads with one next-step card (`nextStep` / `nextCard`): 1 Exam → 2 Learn → 3 Practice → next exam. Every exam stays startable (a soft nudge, no locks). `store.cycle = {e, at, slots, step}` names the exam attempt (by finish time; `cycleAttempt()` finds it in `tries`), the slots not fully right, and the step (`learn` | `practice` | `done`). `finish()` on an exam calls `cycleFromResults()`, which starts a new cycle at `learn` (or `done` if nothing was missed); "Learn your mistakes" on a reviewed past attempt (`learn-attempt`) points the cycle at that attempt. `startLearn()` queues, per missed slot, a worked example of the exam question, then that slot from `LEARN_SETS` (DRILLS P1–P2), checked as you go. `startCyclePractice()` queues the exact missed exam questions blank, then fresh ones from `PRACTICE_SETS` (P3–P5), interleaved, capped at 20. Both go through `runPractice(refs, label, step)`; finishing a run whose `S.step` matches `cycle.step` moves the cycle on. `nextExam()` is the first untaken exam, else the lowest best score.
 - **Before-you-start page.** Topic practice (`practice-topic`, `practice-weak`) calls `showBrief(slots, label)`, which opens `briefView`: per topic, `SKILLS[slot].rules` as "Things to know". The `begin` action then calls `startPractice`. The run in progress is not touched until then. Exams and the study cycle skip this page.
 - **Reviewing past exams.** `finish()` calls `addTry` to save each finished exam's drafts, grades, score, time and finish time in `S.store.tries[examId]`, newest first, up to `MAX_TRIES`. The home page shows "Review" for one attempt and a "Review (n)" menu to pick one when there are more (`reviewControl`). `reviewExam(id, i)` loads attempt `i` back into `S` with `done: true` and opens `resultsView`, so its per-question Review buttons and "Learn your mistakes" work as they do right after an exam. If a run is in progress, the first click turns the button into a "Discard run in progress?" confirm (`S.confirmReview`). The older one-attempt `last` store is migrated in `loadStore`, and `recoverTries()` at boot rebuilds an attempt for finished exams with none saved from the session's `drafts`/`graded`. Recovered attempts have `at`/`t` null, so the date shows "Earlier attempt" and the time is hidden.
-- **Persistence.** `localStorage` key `exam3trainer.v1` holds `{best, weak, stats, tries, cycle}` (`tries` is the saved attempts per exam and `cycle` the study cycle, see above; everything is dropped when `BANK` changes; best exam scores, miss counts per slot, and per-slot `{n, r}` graded/fully-right counts for the home topic badges). Older stores' `blind` and `cards` keys are ignored and dropped on the next save. Key `exam3trainer.session.v1` holds the run in progress: `snapshot()` copies the `KEEP` fields of `S`, and `saveSession()` runs after every `render()`, on every field input and on `pagehide`. `start()` restores it at boot (or the `window.claude?.hot` data on a live update) and shifts `t0` so time away does not count on the exam clock. `S.pause` holds the clock reading while an unfinished exam sits behind the home page's Resume notice. To persist a new `S` field, add it to `KEEP`. Wrap storage access in try/catch.
+- **Persistence.** `localStorage` key `BOOK.store` (`exam3trainer.v1` or `finaltrainer.v1`) holds `{best, weak, stats, tries, cycle}` (`tries` is the saved attempts per exam and `cycle` the study cycle, see above; everything is dropped when `BANK` changes; best exam scores, miss counts per slot, and per-slot `{n, r}` graded/fully-right counts for the home topic badges). Older stores' `blind` and `cards` keys are ignored and dropped on the next save. Key `BOOK.session` holds the run in progress: `snapshot()` copies the `KEEP` fields of `S`, and `saveSession()` runs after every `render()`, on every field input and on `pagehide`. `start()` restores it at boot (or the `window.claude?.hot` data on a live update) and shifts `t0` so time away does not count on the exam clock. `S.pause` holds the clock reading while an unfinished exam sits behind the home page's Resume notice. To persist a new `S` field, add it to `KEEP`. Wrap storage access in try/catch.
 
 ## Exam scope
 
@@ -97,9 +96,50 @@ If a later lecture adds one of these topics, restore it on purpose: add a `SKILL
 11. Rates, half-life and Arrhenius (10)
 12. Reading energy diagrams (8)
 
-`app.js` refers to slot numbers in only two places: the sign messages in `gradePart` (slots 3, 4 and 9). If slot numbers change again, bump `BANK`, because saved `weak` and `stats` are keyed by slot.
+`app.js` never refers to slot numbers; the per-slot sign messages live in `BOOK.signMsg` / `BOOK.posMsg` (slots 3, 4 and 9 here). If slot numbers change again, bump `BANK`, because saved `weak` and `stats` are keyed by slot.
 
 `SKILLS` maps slot → `{name, rules}`. `EXAMS` has 10 exams × 12 questions with answers, mistake messages and worked steps. 3A–3E are at exam level; 3F, 3G and 3H are harder versions of the same 12 types (reverse problems, unit conversions such as mmHg, torr, kPa, mL and °C, extra parts). 3I is the hardest: multi-step problems that combine ideas (a hydrate formation reaction, a limiting reactant with ΔH, ΔH°f from heat per gram, bomb-calorimeter calibration, two flasks mixing, an initial-rates table with non-doubling factors, a catalyst changing the rate-determining step). 3J is at the same level: reverse problems and plot reading (a mixture composition from its mass, a molecular formula from gas density, ΔE from ΔH and Δn(gas), a limiting reactant in a coffee cup, Clausius–Clapeyron read from a ln P vs 1000/T plot, a second-order 75 % time, a missing concentration from an initial-rates table, Arrhenius at a third temperature, an intermediate above the reactants plus the reverse barrier and a k ratio). Slot 12 of 3I and 3J is written out instead of using `energyQ`, because it adds numeric parts and gives the energies in the prompt. Initial-rates tables go in the prompt as a `table-wrap` / `datatable` HTML table, since `data` always renders as a ΔH°f table. `steps` explain the reason behind each move, not only the arithmetic: each step states what to do and the chemistry that justifies it, in plain words at lecture level. Keep new questions in that style. A step is written `action || reason`: the part before ` || ` is what to do (the calculation or the result) and the part after is why it works. `stepHTML` in `app.js` shows the reason under the action in a quieter color, and `boldNums` bolds every number outside a formula in steps and rules. The reason is optional. An `order` part always has exactly 3 items (the sheet draws three selects). `DRILLS` has 5 topic-practice sets (P1–P5) in the same shape, used only by practice mode; every drill question restates all its data because practice shows it alone. Helper constructors (`num`, `ch`, `ord`) and `energyQ` build parts and questions. In question text, formulas go in braces. Digits after a letter become subscripts and `^` makes a charge: `{SO4^2-}` renders as SO₄²⁻ (handled by `rich`/`plain`/`chem` in `app.js`). Outside braces, `rich` raises `^2`, `^word` and `^(...)`: `e^(−Ea/RT)` shows as a power.
+
+## Final Exam trainer (`src/final-data.js` → `chemiterp.html`)
+
+**Scope.** The cumulative final, modeled on the two old finals (`Old Final Exam A.pdf`, `Old Final Exam B.pdf`, kept in the repo root, git-ignored and excluded from deploys by `.vercelignore`): 20 question types, 200 pts.
+
+**No old-final content on the site (copyright).** Only the question *types* come from the old finals. Do not reuse their wording (for example "most stable form", "monoatomic ions derived from", "list all products … second reactant is present in excess"), their substances or species lists for a task (e.g. ions from tin/iron, TiCl4, WF6, the Q8 element lists, the Q9 ranking sets), their data sets (masses, concentrations, Ka sets, half-lives, ΔH°f pairs) or their reactions (radical recombination 2X• → X₂, propene + HBr, Cr(III) → chromate, NaHCO₃ acid–base pairs, formic/lactic acid pH). The shipped code must not mention the old finals. The PDFs must never be committed or deployed. Before shipping, scan the built page for overlap with the papers. The data stays within the old finals' formula sheet (no Nernst, Faraday or Ksp). Reduction-potential tables go in the prompt through `etable(rows)`; ΔH°f tables use `data`. Molar masses come from `PTABLE` (the exam's periodic table; Ar corrected to 39.95).
+
+**Slot layout** (each set, 200 pts, the old finals' order):
+
+1. Classifying substances (8, `grid`)
+2. Molar mass, moles and electrons (10)
+3. Naming compounds (12: 2 `formula`, 2 `choice`)
+4. Ions in compounds (8, `species`)
+5. Empirical (or molecular) formula (10, `formula`)
+6. Limiting reactant and yield (10)
+7. Light: wavelength, frequency, energy (10)
+8. Valence electrons and oxidation states (10)
+9. Periodic and bond trends (10, 5 × `order`)
+10. Lewis structures (6: bond pattern, lone pairs, formal charge)
+11. Products of aqueous reactions (8, `species` with states)
+12. Net ionic equations (10, `equation`)
+13. ΔH°rxn and gas amounts (12)
+14. Rate constants and radioactive decay (12)
+15. Acid–base reactions and Ka (10)
+16. pH of weak acids and strong bases (12)
+17. Balancing redox in base (12, 3 × `equation`)
+18. Cell potentials and spontaneity (10)
+19. Electrolysis (10)
+20. Organic names and reaction types (10)
+
+**Papers.** FA → FF get harder: FA is old-final level; FB adds variation; FC adds unit conversions and reverse steps; FD adds knowledge (hydrates, peroxides, complexes, mercury(I), cations that can be oxidized); FE is multi-step (excess left over, molecular formulas, gases over water, half-life from two counts, amphiprotic Ka); FF is reverse problems and exceptions (Cr/Cu configurations, inert pairs, second ionization energies, bond orders, disproportionation). `DRILLS` P1–P5 are at FA–FC level; P1–P2 feed the study cycle's Learn step and P3–P5 its Practice step.
+
+**Conventions.** Valence electrons: main group = ns + np (filled d not counted); transition metals = ns + (n−1)d, with ions losing ns first. Group 12 and the lanthanides are avoided because conventions differ. Effective nuclear charge rankings follow Slater's rules (rises across a period and slowly down a group). In `grid` answers an element gets a bonding box and a metal/nonmetal/metalloid box; a compound gets one box. Noble gases and Se, As, Sb, Te are avoided there.
+
+**Typed answers.** Charges go after `^` (`Fe^3+`, `SO4^2-`) or as superscripts, states at the end (`(aq)`), electrons as `e^-`. `speciesReadings` also reads `Cl-`, `NH4+`, `Fe+3`, and gives a loose reading of `Fe3+` / `SO42-` (last digit as charge), which is accepted with a note.
+- `formula` compares element counts (`elementCounts`, with parentheses and `·`/`*` hydrates), so any order or grouping is accepted. `empirical: true` explains a whole-number multiple.
+- `species` is an unordered list (commas or `+`) matched by `matchTerms`; `N/A` and `N/R` are tokens; `states: true` requires states. Score = (matched − extra) ÷ expected.
+- `equation` (`lhs -> rhs`) checks species per side, coefficients and states (`states: false` to skip). A balanced multiple gets half credit; spectators, wrong-side electrons and missing states get targeted messages.
+- `traps` on these types list a species or formula (`v`) with a message.
+
+The bank checker (a node script that runs `app.js` in `vm` with DOM stubs) should pass before shipping. It checks that every question's own answer gets full marks, every `equation` balances in atoms and charge, every `empirical` formula is in lowest terms, and every numeric trap returns its own message.
 
 ## Design system (`src/head.html`)
 
@@ -113,5 +153,6 @@ Build UI from the existing primitives only:
 - `.badge`
 - `.notice`
 - `.input` / `.select`
+- `.ptable` / `.pt__el` (the Final's periodic table only)
 
 Use tokens, not hard-coded values. Don't add new radii above 6px, gradients, glows or colored side-border accents.

@@ -1,0 +1,7 @@
+# Only the built page and its config are deployed.
+*.pdf
+src/
+build.sh
+CLAUDE.md
+README.md
+.vscode/

@@ -1,5 +1,24 @@
 /* ---------- Question bank: 10 practice papers x 12 problem types (3F, 3G and 3H are harder; 3I and 3J are the hardest) ----------
    Scope: Ch 9 Thermochemistry, Ch 10 Gases, Ch 11 Intermolecular forces, Ch 14 Kinetics (see CLAUDE.md, "Exam scope"). */
+/* Bank config read by app.js: storage keys, brand, formula sheet and slot-specific grading messages. */
+const BOOK = {
+  mark: 'CHEM 135 · Exam 3', store: 'exam3trainer.v1', session: 'exam3trainer.session.v1',
+  signMsg: { 3: 'ΔH°rxn = products − reactants. Flipping the order flips the sign.', 4: 'The magnitude is right but the sign is not. Heat or work going into the system is +, out of the system is −.' },
+  posMsg: { 9: 'k is always positive. For zero and first order, k = −slope, so drop the minus sign from the slope.' },
+  formula: `
+    <dt>Gas constant</dt><dd><i>R</i> = 0.082057 L·atm/(mol·K)<br><i>R</i> = 8.3144 J/(mol·K)</dd>
+    <dt>Avogadro's number</dt><dd><i>N</i><sub>A</sub> = 6.0221 × 10<sup>23</sup> mol<sup>−1</sup></dd>
+    <dt>Heat and work</dt><dd>Δ<i>E</i> = <i>q</i> + <i>w</i><br><i>w</i> = −<i>P</i>Δ<i>V</i>, 1 L·atm = 101.3 J<br><i>q</i> = <i>m</i>·<i>C</i><sub>s</sub>·Δ<i>T</i>, <i>q</i><sub>rxn</sub> = −<i>q</i><sub>cal</sub></dd>
+    <dt>Standard enthalpy</dt><dd>ΔH°<sub>rxn</sub> = ΣΔH°<sub>f</sub>(products) − ΣΔH°<sub>f</sub>(reactants)</dd>
+    <dt>Ideal gas, Dalton</dt><dd><i>PV</i> = <i>nRT</i><br><i>P</i><sub>total</sub> = <i>P</i><sub>A</sub> + <i>P</i><sub>B</sub> + …<br><i>T</i><sub>K</sub> = <i>T</i><sub>°C</sub> + 273.15<br><i>d</i> = <i>PM</i>/<i>RT</i><br>1 atm = 760 mmHg = 760 torr = 101325 Pa</dd>
+    <dt>Clausius–Clapeyron</dt><dd>ln <i>P</i> = <i>b</i> − <span class="frac"><span>ΔH<sub>vap</sub></span><span><i>RT</i></span></span><br>ln<span class="frac"><span><i>P</i><sub>2</sub></span><span><i>P</i><sub>1</sub></span></span> = −<span class="frac"><span>ΔH<sub>vap</sub></span><span><i>R</i></span></span>(<span class="frac"><span>1</span><span><i>T</i><sub>2</sub></span></span> − <span class="frac"><span>1</span><span><i>T</i><sub>1</sub></span></span>)</dd>
+    <dt>Rate laws</dt><dd>for <i>a</i>A → products, rate = −<span class="frac"><span>1</span><span><i>a</i></span></span><span class="frac"><span>d[A]</span><span>d<i>t</i></span></span><br>Integrated laws below use the loss of A: −<span class="frac"><span>d[A]</span><span>d<i>t</i></span></span> = <i>k</i>[A]<sup><i>n</i></sup></dd>
+    <dt>0th order</dt><dd>rate = <i>k</i><br>[A] = [A]<sub>0</sub> − <i>kt</i><br><i>t</i><sub>½</sub> = <span class="frac"><span>[A]<sub>0</sub></span><span>2<i>k</i></span></span></dd>
+    <dt>1st order</dt><dd>rate = <i>k</i>[A]<br>ln<span class="frac"><span>[A]</span><span>[A]<sub>0</sub></span></span> = −<i>kt</i><br><i>t</i><sub>½</sub> = <span class="frac"><span>ln 2</span><span><i>k</i></span></span></dd>
+    <dt>2nd order</dt><dd>rate = <i>k</i>[A]<sup>2</sup><br><span class="frac"><span>1</span><span>[A]</span></span> − <span class="frac"><span>1</span><span>[A]<sub>0</sub></span></span> = <i>kt</i><br><i>t</i><sub>½</sub> = <span class="frac"><span>1</span><span>[A]<sub>0</sub><i>k</i></span></span></dd>
+    <dt>Arrhenius</dt><dd><i>k</i> = <i>A</i>·e<sup>−<i>E</i><sub>a</sub>/<i>RT</i></sup><br>ln<span class="frac"><span><i>k</i><sub>2</sub></span><span><i>k</i><sub>1</sub></span></span> = −<span class="frac"><span><i>E</i><sub>a</sub></span><span><i>R</i></span></span>(<span class="frac"><span>1</span><span><i>T</i><sub>2</sub></span></span> − <span class="frac"><span>1</span><span><i>T</i><sub>1</sub></span></span>)</dd>`
+};
+
 const KS = ['k₁', 'k₋₁', 'k₂', 'k₋₂'];
 const TSS = ['TS₁', 'TS₂'];
 const THERM = ['Exothermic', 'Endothermic', 'Thermoneutral'];

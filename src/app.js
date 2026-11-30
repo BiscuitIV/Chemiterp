@@ -163,7 +163,8 @@ function energySVG(lv) {
 }
 
 /* ---------- storage (per-viewer convenience only) ---------- */
-const STORE_KEY = 'exam3trainer.v1';
+/* Each question bank (src/data.js, src/final-data.js) defines BOOK: storage keys, brand, formula sheet and slot-specific messages. */
+const STORE_KEY = BOOK.store;
 /* Bump when exam ids or slot numbers are reassigned, so saved scores and per-slot stats don't attach to different papers or topics. */
 const BANK = 3;
 /* stats: per slot, n questions graded and r fully right.
@@ -203,7 +204,7 @@ const S = {
   store: loadStore()
 };
 /* The run in progress, saved so it survives a refresh or a closed tab (and live updates). */
-const SESSION_KEY = 'exam3trainer.session.v1';
+const SESSION_KEY = BOOK.session;
 const KEEP = ['view', 'mode', 'examId', 'idx', 'queue', 'label', 'step', 'attemptAt', 'drafts', 'graded', 'formula', 'blind', 'done', 't0', 't1', 'pause', 'briefSlots', 'briefLabel'];
 const snapshot = () => ({ bank: BANK, at: Date.now(), ...Object.fromEntries(KEEP.map(k => [k, S[k]])) });
 function saveSession() { try { localStorage.setItem(SESSION_KEY, JSON.stringify(snapshot())); } catch (e) { /* storage unavailable */ } }
@@ -221,6 +222,8 @@ function newDraft(q) {
     if (p.type === 'order') return [null, null, null];
     if (p.type === 'formation') return '';
     if (p.type === 'exponents') return p.species.map(() => '');
+    if (p.type === 'formula' || p.type === 'species' || p.type === 'equation') return '';
+    if (p.type === 'grid') return p.rows.map(() => p.cols.map(() => false));
     return null;
   });
 }
@@ -233,6 +236,157 @@ const splitTerms = s => String(s).split(/→|->|=/)[0].split('+').map(t => t.rep
 const normFormula = s => String(s).replace(/\s+/g, '').replace(/[₀-₉]/g, c => SUBS.indexOf(c))
   .replace(/[⁰-⁹¹²³]/g, c => SUPS.indexOf(c)).replace(/⁺/g, '+').replace(/⁻/g, '-')
   .replace(/\((s|l|g|aq)\)$/i, (m, x) => '(' + x.toLowerCase() + ')');
+/* ---------- typed formulas, species lists and equations ----------
+   Charges go after ^ (Fe^3+, SO4^2-) or as superscripts; a state goes in parentheses at the end. */
+const STATE_RE = /\((s|l|g|aq)\)$/i;
+function speciesText(raw) {
+  let t = String(raw).replace(/\s+/g, '').replace(/[₀-₉]/g, c => SUBS.indexOf(c)).replace(/[−–]/g, '-')
+    .replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹]*)([⁺⁻])/g, (m, d, sg) => '^' + [...d].map(c => SUPS.indexOf(c)).join('') + (sg === '⁺' ? '+' : '-'));
+  let state = '';
+  const sm = t.match(STATE_RE);
+  if (sm) { state = '(' + sm[1].toLowerCase() + ')'; t = t.slice(0, -sm[0].length); }
+  return { t, state };
+}
+const chargeText = (n, sign) => (n === 1 ? '' : String(n)) + sign;
+/* The readings of one typed species, strict first: { f: formula with its charge, state, loose }.
+   Without ^, "Cl-" and "NH4+" are 1− and 1+ ions. "Fe3+" or "SO42-" also get a loose reading with the last
+   digit as the charge, accepted with a note, because "O2-" could mean O₂⁻ as well as O²⁻. */
+function speciesReadings(raw) {
+  const { t, state } = speciesText(raw);
+  if (/^e(\^?-|\^-?1-?)?$/.test(t)) return [{ f: 'e^-', state: '', loose: false }];
+  const caret = t.match(/\^([+-]?)(\d*)([+-]?)$/);
+  if (caret && !!caret[1] !== !!caret[3]) return [{ f: t.slice(0, -caret[0].length) + '^' + chargeText(+(caret[2] || 1), caret[1] || caret[3]), state, loose: false }];
+  const after = t.match(/^(.*[A-Za-z)\]])([+-])(\d+)$/);
+  if (after) return [{ f: after[1] + '^' + chargeText(+after[3], after[2]), state, loose: false }];
+  const m = t.match(/^(.*?[A-Za-z)\]])(\d*)([+-])$/);
+  if (!m) return [{ f: t, state, loose: false }];
+  const [, body, d, sg] = m, out = [{ f: body + d + '^' + sg, state, loose: false }];
+  if (d) out.push({ f: body + d.slice(0, -1) + '^' + chargeText(+d.slice(-1), sg), state, loose: true });
+  return out;
+}
+/* Splits a list or one side of an equation into terms. A + separates terms only when it is not part of a
+   charge and the text after it starts a new species. */
+function splitList(s) {
+  s = String(s);
+  const out = [];
+  let cur = '', i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (c === '^') { const m = s.slice(i).match(/^\^(?:[+-]\d*|\d*[+-]?)/); cur += m[0]; i += m[0].length; continue; }
+    if (c === ',' || c === ';' || (c === '+' && /^\s*(?:\d|[½¼⅛]|[A-Z]|\[|\((?!(?:aq|s|l|g)\))|e(?![a-z]))/.test(s.slice(i + 1)))) { out.push(cur); cur = ''; i++; continue; }
+    cur += c; i++;
+  }
+  out.push(cur);
+  return out.map(x => x.trim()).filter(Boolean);
+}
+const termOf = (raw, side) => {
+  const m = String(raw).trim().match(/^(\d+(?:\.\d+)?(?:\/\d+)?|[½¼⅛])?\s*(.*)$/);
+  return { side, c: m[1] ? parseCoef(m[1]) : 1, readings: speciesReadings(m[2]), raw: m[2] };
+};
+/* "A + B -> C" → terms with side 0 (left) or 1 (right); null without exactly one arrow. */
+function parseEquation(s) {
+  const sides = String(s).split(/→|⟶|->|=>|=/);
+  if (sides.length !== 2) return null;
+  return sides.flatMap((x, side) => splitList(x).map(t => termOf(t, side)));
+}
+const NA = /^\s*(n\s*\/?\s*a|none)\s*$/i, NR = /^\s*(n\s*\/?\s*r|no\s*reaction)\s*$/i;
+function parseList(s) {
+  if (NA.test(s)) return [{ side: 0, c: 1, readings: [{ f: 'N/A', state: '', loose: false }], raw: 'N/A' }];
+  if (NR.test(s)) return [{ side: 0, c: 1, readings: [{ f: 'N/R', state: '', loose: false }], raw: 'N/R' }];
+  return splitList(s).map(t => termOf(t, 0));
+}
+/* Each typed term takes the first answer term it matches, on its own side if it can. Leftover typed terms are extra. */
+function matchTerms(typed, want) {
+  const used = new Set(), res = want.map(() => null), extra = [];
+  typed.forEach(t => {
+    for (const r of t.readings) {
+      let k = want.findIndex((w, j) => !used.has(j) && w.f === r.f && w.side === t.side);
+      if (k < 0) k = want.findIndex((w, j) => !used.has(j) && w.f === r.f);
+      if (k < 0) continue;
+      used.add(k);
+      res[k] = { side: t.side === want[k].side, c: t.c, coef: Math.abs(t.c - want[k].c) < 1e-6, state: r.state === want[k].state, loose: r.loose };
+      return;
+    }
+    extra.push(t);
+  });
+  return { res, extra };
+}
+const wantTerms = (list, eq) => (eq ? parseEquation(list) : list.map(x => termOf(x, 0))).map(t => ({ side: t.side, c: t.c, f: t.readings[0].f, state: t.readings[0].state }));
+const LOOSE_NOTE = 'Write charges after ^ (Fe^3+, SO4^2-) so a charge is not read as a subscript.';
+const trapFor = (p, terms) => { for (const t of terms) for (const tr of p.traps || []) if (t.readings.some(r => r.f + r.state === tr.v || r.f === tr.v)) return tr.msg; return ''; };
+function gradeSpecies(p, d) {
+  if (!String(d).trim()) return { ok: false, score: 0, your: '—', msg: 'No answer entered.' };
+  const want = wantTerms(p.answer), { res, extra } = matchTerms(parseList(d), want);
+  const stateOk = r => !p.states || r.state;
+  const right = res.filter(r => r && stateOk(r)).length, ok = right === want.length && !extra.length;
+  const note = res.some(r => r && r.loose) ? LOOSE_NOTE : '';
+  if (ok) return { ok, score: 1, your: esc(d), msg: '', note };
+  const msg = [trapFor(p, extra), res.some(r => !r) ? (want[0].f === 'N/R' ? 'No reaction happens here. Write N/R.' : want[0].f === 'N/A' ? 'There are no ions here. Write N/A.' : 'At least one species is missing.') : '',
+    extra.length && !trapFor(p, extra) ? 'At least one species does not belong.' : '', res.some(r => r && !stateOk(r)) ? 'Check the states: (s), (l), (g) or (aq) after every product.' : '', note].filter(Boolean).join(' ');
+  return { ok, score: Math.max(0, right - extra.length) / want.length, your: esc(d), msg };
+}
+function gradeEquation(p, d) {
+  if (!String(d).trim()) return { ok: false, score: 0, your: '—', msg: 'No answer entered.' };
+  const typed = parseEquation(d);
+  if (!typed) return { ok: false, score: 0, your: esc(d), msg: 'Write one arrow between the two sides, like A + B -> C.' };
+  const want = wantTerms(p.answer, true), { res, extra } = matchTerms(typed, want);
+  const stateOk = r => p.states === false || r.state;
+  const note = res.some(r => r && r.loose) ? LOOSE_NOTE : '';
+  if (res.every(r => r && r.side && stateOk(r)) && !extra.length) {
+    const k = res[0].c / want[0].c;
+    if (res.every((r, i) => Math.abs(r.c - k * want[i].c) < 1e-6)) {
+      if (Math.abs(k - 1) < 1e-6) return { ok: true, score: 1, your: esc(d), msg: '', note };
+      return { ok: false, score: 0.5, your: esc(d), msg: k > 1 ? 'Balanced, but not in the lowest whole numbers. Divide every coefficient by ' + (Number.isInteger(+k.toFixed(6)) ? +k.toFixed(6) : 'their common factor') + '.' : 'Balanced, but use whole-number coefficients.' };
+    }
+  }
+  const right = res.filter(r => r && r.side && r.coef && stateOk(r)).length;
+  const both = extra.filter(t => typed.some(u => u !== t && u.side !== t.side && u.readings[0].f === t.readings[0].f));
+  const msg = [trapFor(p, extra),
+    res.some(r => !r) ? 'At least one species is missing.' : '',
+    both.length ? 'Leave out spectator ions: they appear unchanged on both sides.' : extra.length && !trapFor(p, extra) ? 'At least one species does not belong.' : '',
+    res.some((r, i) => r && !r.side) ? (res.some((r, i) => r && !r.side && want[i].f === 'e^-') ? 'Electrons go on the left in a reduction and on the right in an oxidation.' : 'At least one species is on the wrong side of the arrow.') : '',
+    res.some(r => r && !stateOk(r)) ? 'Check the states: (s), (l), (g) or (aq) on every species.' : '',
+    res.some(r => r && r.side && !r.coef) ? 'Check the coefficients: atoms and charge must both balance.' : '', note].filter(Boolean).join(' ');
+  return { ok: false, score: Math.max(0, right - extra.length) / want.length, your: esc(d), msg };
+}
+/* Element counts of a formula, with (…) and […] groups and hydrate dots (· or *); null if it cannot be read. */
+function elementCounts(s) {
+  const t = speciesText(s).t.replace(/\^.*$/, ''), total = {};
+  for (const seg of t.split(/[·⋅*•]/)) {
+    const m = seg.match(/^(\d*)(.*)$/), mult = +m[1] || 1, body = m[2], stack = [{}];
+    let i = 0;
+    if (!body) return null;
+    while (i < body.length) {
+      const c = body[i];
+      if (c === '(' || c === '[') { stack.push({}); i++; continue; }
+      if (c === ')' || c === ']') {
+        i++; let n = ''; while (/\d/.test(body[i] || '')) n += body[i++];
+        const top = stack.pop(); if (!stack.length) return null;
+        for (const k in top) stack[stack.length - 1][k] = (stack[stack.length - 1][k] || 0) + top[k] * (+n || 1);
+        continue;
+      }
+      const em = body.slice(i).match(/^([A-Z][a-z]?)(\d*)/);
+      if (!em) return null;
+      stack[stack.length - 1][em[1]] = (stack[stack.length - 1][em[1]] || 0) + (+em[2] || 1); i += em[0].length;
+    }
+    if (stack.length !== 1) return null;
+    for (const k in stack[0]) total[k] = (total[k] || 0) + stack[0][k] * mult;
+  }
+  return total;
+}
+const sameCounts = (a, b) => a && b && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => a[k] === b[k]);
+function gradeFormula(p, d) {
+  if (!String(d).trim()) return { ok: false, score: 0, your: '—', msg: 'No answer entered.' };
+  const got = elementCounts(d), want = elementCounts(p.answer);
+  if (!got) return { ok: false, score: 0, your: esc(d), msg: 'That is not a formula I can read. Element symbols start with a capital letter, like CaCl2 or Fe2(SO4)3.' };
+  if (sameCounts(got, want)) return { ok: true, score: 1, your: esc(d), msg: '' };
+  const tr = (p.traps || []).find(t => sameCounts(got, elementCounts(t.v)));
+  if (tr) return { ok: false, score: 0, your: esc(d), msg: tr.msg };
+  const ks = Object.keys(want), k = got[ks[0]] / want[ks[0]];
+  const multiple = Object.keys(got).length === ks.length && ks.every(e => got[e] === k * want[e]);
+  return { ok: false, score: 0, your: esc(d), msg: multiple ? (k > 1 ? 'The ratio is right, but an empirical formula uses the lowest whole numbers.' : 'The ratio is right, but subscripts must be whole numbers.') : '' };
+}
+const termHTML = t => coefText(t.c) + rich('{' + t.f + t.state + '}');
 function draftFor(r) { const k = keyOf(r); if (!S.drafts[k]) S.drafts[k] = newDraft(getQ(r)); return S.drafts[k]; }
 /* True once any part of the question has an entry, so the progress ticks can show what is left. */
 function answered(r) {
@@ -244,6 +398,8 @@ function answered(r) {
     if (p.type === 'order') return x.some(v => v != null);
     if (p.type === 'formation') return String(x).trim() !== '';
     if (p.type === 'exponents') return x.some(v => v !== '');
+    if (p.type === 'formula' || p.type === 'species' || p.type === 'equation') return String(x).trim() !== '';
+    if (p.type === 'grid') return x.some(row => row.some(Boolean));
     return false;
   });
 }
@@ -268,11 +424,11 @@ function gradeNum(p, d, q) {
   if (tolOk) return { ok: true, score: 1, your: p.signed ? your : esc(d.val), msg: '', note: precisionNote(p, d.val) };
   const yourShow = p.signed ? your : esc(d.val);
   if (p.signed && Math.abs(Math.abs(v) - Math.abs(p.answer)) <= Math.abs(p.answer) * p.tol) {
-    const why = q.slot === 3 ? 'ΔH°rxn = products − reactants. Flipping the order flips the sign.' : q.slot === 4 ? 'The magnitude is right but the sign is not. Heat or work going into the system is +, out of the system is −.' : 'The magnitude is right but the sign is not. Is heat released (−) or absorbed (+)? The sign of ΔH°rxn carries over.';
+    const why = (BOOK.signMsg || {})[q.slot] || 'The magnitude is right but the sign is not. Is heat released (−) or absorbed (+)? The sign of ΔH°rxn carries over.';
     return { ok: false, score: 0.5, your: yourShow, msg: why };
   }
   if (!p.signed && v < 0 && p.answer > 0 && Math.abs(-v - p.answer) <= (p.atol != null ? p.atol : p.answer * p.tol)) {
-    const why = q.slot === 9 ? 'k is always positive. For zero and first order, k = −slope, so drop the minus sign from the slope.' : 'The magnitude is right, but this value cannot be negative.';
+    const why = (BOOK.posMsg || {})[q.slot] || 'The magnitude is right, but this value cannot be negative.';
     return { ok: false, score: 0.5, your: yourShow, msg: why };
   }
   for (const t of p.traps || []) {
@@ -315,6 +471,16 @@ function gradePart(p, d, q) {
     const ok = vals.every((v, i) => v === p.answer[i]);
     return { ok, score: vals.filter((v, i) => v === p.answer[i]).length / p.answer.length, your: 'rate = k' + p.species.map((s, i) => rich('{' + s + '}') + '<sup>' + (d[i] === '' ? '?' : esc(d[i])) + '</sup>').join(''), msg: ok ? '' : 'The exponents are the stated orders, not the coefficients in the equation.' };
   }
+  if (p.type === 'formula') return gradeFormula(p, d);
+  if (p.type === 'species') return gradeSpecies(p, d);
+  if (p.type === 'equation') return gradeEquation(p, d);
+  if (p.type === 'grid') {
+    const rowOk = p.rows.map((r, ri) => p.cols.every((c, ci) => d[ri][ci] === p.answer[ri].includes(ci)));
+    const right = rowOk.filter(Boolean).length, ok = right === p.rows.length;
+    const pick = ri => p.cols.filter((c, ci) => d[ri][ci]).join(', ') || 'nothing';
+    const your = ok ? 'all right' : p.rows.map((r, ri) => rowOk[ri] ? '' : rich(r) + ': ' + pick(ri)).filter(Boolean).join('; ');
+    return { ok, score: right / p.rows.length, your, msg: ok ? '' : `${right} of ${p.rows.length} substances fully right.` };
+  }
   return { ok: false, score: 0, your: '', msg: '' };
 }
 function correctText(p) {
@@ -323,6 +489,10 @@ function correctText(p) {
   if (p.type === 'order') return p.answer.map(i => rich(p.items[i])).join(' &lt; ');
   if (p.type === 'formation') return p.rows.map(r => coefText(r.coef) + rich(r.options[r.answer])).join(' + ') + ' → ' + rich(p.product);
   if (p.type === 'exponents') return 'rate = k' + p.species.map((s, i) => p.answer[i] === 0 ? '' : rich('{' + s + '}') + (p.answer[i] === 1 ? '' : '<sup>' + p.answer[i] + '</sup>')).join('');
+  if (p.type === 'formula') return rich('{' + p.answer + '}');
+  if (p.type === 'species') return wantTerms(p.answer).map(t => rich('{' + t.f + t.state + '}')).join(', ');
+  if (p.type === 'equation') { const t = wantTerms(p.answer, true); return [0, 1].map(sd => t.filter(x => x.side === sd).map(termHTML).join(' + ')).join(' → '); }
+  if (p.type === 'grid') return p.rows.map((r, ri) => rich(r) + ': ' + p.answer[ri].map(ci => p.cols[ci]).join(', ')).join('; ');
   return '';
 }
 function gradeQ(q, draft) {
@@ -366,6 +536,23 @@ function renderPart(q, p, i, d, res, base) {
     const terms = p.species.map((s, si) => `<span class="ratelaw__term">${rich('{' + s + '}')}<input class="input" id="${id}-e${si}" aria-label="Order in ${esc(plain('{' + s + '}'))}" inputmode="numeric" autocomplete="off" data-in="exp" data-pi="${i}" data-si="${si}" value="${esc(d[si])}"${lock}></span>`).join('');
     return `<div class="part${partState(res, i)}">${label.replace('rate = k', '')}<div class="ratelaw"><span>rate = k</span>${terms}</div></div>`;
   }
+  if (p.type === 'formula' || p.type === 'species' || p.type === 'equation') {
+    const help = p.help || (p.type === 'formula' ? 'Type subscripts as plain numbers, like Fe2(SO4)3. Use · or * for a hydrate.'
+      : p.type === 'species' ? `Separate species with commas. Write charges after ^, like Fe^3+, SO4^2-${p.states ? ', and give each product its state, like BaSO4(s)' : ''}. Write N/A or N/R when it applies.`
+      : 'Write it as reactants -> products, like 2H^+(aq) + CO3^2-(aq) -> H2O(l) + CO2(g). Charges go after ^; electrons are e^-. Use the lowest whole-number coefficients.');
+    const input = `<input class="input input--rx" id="${id}" aria-labelledby="${id}-l" autocomplete="off" autocapitalize="off" spellcheck="false" data-in="rx" data-pi="${i}" value="${esc(d)}"${lock}>`;
+    /* The notation help shows once per question, under the first typed part of its kind. */
+    const first = q.parts.findIndex(x => x.type === p.type) === i;
+    return `<div class="part formation${partState(res, i)}">${label}<div class="formation__line">${input}</div>${first || p.help ? `<p class="muted" style="font-size:var(--t-sm)">${help}</p>` : ''}</div>`;
+  }
+  if (p.type === 'grid') {
+    const cell = (ri, ci) => {
+      const on = d[ri][ci], want = p.answer[ri].includes(ci);
+      const cls = res ? (on && want ? ' is-right' : on !== want ? ' is-wrong' : '') : '';
+      return `<td><button type="button" class="choice__opt${cls}" style="min-width:40px;min-height:32px;text-align:center" role="checkbox" aria-checked="${on}" aria-label="${esc(plain(p.rows[ri]))}: ${esc(p.cols[ci])}" data-act="cell" data-pi="${i}" data-r="${ri}" data-c="${ci}"${lock}>${on ? '✓' : ''}</button></td>`;
+    };
+    return `<div class="part">${label}<div class="table-wrap"><table class="datatable"><thead><tr><th>Substance</th>${p.cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${p.rows.map((r, ri) => `<tr><td>${rich(r)}</td>${p.cols.map((c, ci) => cell(ri, ci)).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+  }
   return '';
 }
 
@@ -375,29 +562,37 @@ function topbar() {
   const sheetActions = onSheet ? `<button type="button" class="btn btn--ghost btn--sm" data-act="restart">Restart</button>
       <button type="button" class="btn btn--secondary btn--sm" data-act="home">Exit ${S.mode === 'exam' ? 'exam' : runName()}</button>` : '';
   return `<header class="topbar">
-    <button type="button" class="brand" data-act="home"><span class="brand__title">Chemiterp</span><span class="brand__mark">CHEM 135 · Exam 3</span></button>
+    <button type="button" class="brand" data-act="home"><span class="brand__title">Chemiterp</span><span class="brand__mark">${BOOK.mark}</span></button>
     <div></div>
     <div class="topbar__actions">
+      ${BOOK.other && !onSheet ? `<a class="btn btn--ghost btn--sm" href="${BOOK.other.href}">${BOOK.other.label}</a>` : ''}
       <button type="button" class="btn btn--ghost btn--sm" data-act="formula" aria-expanded="${S.formula}">${S.formula ? 'Hide' : 'Show'} formula sheet</button>
       ${sheetActions}
     </div>
   </header>${S.formula ? formulaSheet() : ''}`;
 }
 function formulaSheet() {
-  return `<section class="card drawer formula" aria-label="Formula sheet"><h3>Constants and formulas</h3><dl>
-    <dt>Gas constant</dt><dd><i>R</i> = 0.082057 L·atm/(mol·K)<br><i>R</i> = 8.3144 J/(mol·K)</dd>
-    <dt>Avogadro's number</dt><dd><i>N</i><sub>A</sub> = 6.0221 × 10<sup>23</sup> mol<sup>−1</sup></dd>
-    <dt>Heat and work</dt><dd>Δ<i>E</i> = <i>q</i> + <i>w</i><br><i>w</i> = −<i>P</i>Δ<i>V</i>, 1 L·atm = 101.3 J<br><i>q</i> = <i>m</i>·<i>C</i><sub>s</sub>·Δ<i>T</i>, <i>q</i><sub>rxn</sub> = −<i>q</i><sub>cal</sub></dd>
-    <dt>Standard enthalpy</dt><dd>ΔH°<sub>rxn</sub> = ΣΔH°<sub>f</sub>(products) − ΣΔH°<sub>f</sub>(reactants)</dd>
-    <dt>Ideal gas, Dalton</dt><dd><i>PV</i> = <i>nRT</i><br><i>P</i><sub>total</sub> = <i>P</i><sub>A</sub> + <i>P</i><sub>B</sub> + …<br><i>T</i><sub>K</sub> = <i>T</i><sub>°C</sub> + 273.15<br><i>d</i> = <i>PM</i>/<i>RT</i><br>1 atm = 760 mmHg = 760 torr = 101325 Pa</dd>
-    <dt>Clausius–Clapeyron</dt><dd>ln <i>P</i> = <i>b</i> − <span class="frac"><span>ΔH<sub>vap</sub></span><span><i>RT</i></span></span><br>ln<span class="frac"><span><i>P</i><sub>2</sub></span><span><i>P</i><sub>1</sub></span></span> = −<span class="frac"><span>ΔH<sub>vap</sub></span><span><i>R</i></span></span>(<span class="frac"><span>1</span><span><i>T</i><sub>2</sub></span></span> − <span class="frac"><span>1</span><span><i>T</i><sub>1</sub></span></span>)</dd>
-    <dt>Rate laws</dt><dd>for <i>a</i>A → products, rate = −<span class="frac"><span>1</span><span><i>a</i></span></span><span class="frac"><span>d[A]</span><span>d<i>t</i></span></span><br>Integrated laws below use the loss of A: −<span class="frac"><span>d[A]</span><span>d<i>t</i></span></span> = <i>k</i>[A]<sup><i>n</i></sup></dd>
-    <dt>0th order</dt><dd>rate = <i>k</i><br>[A] = [A]<sub>0</sub> − <i>kt</i><br><i>t</i><sub>½</sub> = <span class="frac"><span>[A]<sub>0</sub></span><span>2<i>k</i></span></span></dd>
-    <dt>1st order</dt><dd>rate = <i>k</i>[A]<br>ln<span class="frac"><span>[A]</span><span>[A]<sub>0</sub></span></span> = −<i>kt</i><br><i>t</i><sub>½</sub> = <span class="frac"><span>ln 2</span><span><i>k</i></span></span></dd>
-    <dt>2nd order</dt><dd>rate = <i>k</i>[A]<sup>2</sup><br><span class="frac"><span>1</span><span>[A]</span></span> − <span class="frac"><span>1</span><span>[A]<sub>0</sub></span></span> = <i>kt</i><br><i>t</i><sub>½</sub> = <span class="frac"><span>1</span><span>[A]<sub>0</sub><i>k</i></span></span></dd>
-    <dt>Arrhenius</dt><dd><i>k</i> = <i>A</i>·e<sup>−<i>E</i><sub>a</sub>/<i>RT</i></sup><br>ln<span class="frac"><span><i>k</i><sub>2</sub></span><span><i>k</i><sub>1</sub></span></span> = −<span class="frac"><span><i>E</i><sub>a</sub></span><span><i>R</i></span></span>(<span class="frac"><span>1</span><span><i>T</i><sub>2</sub></span></span> − <span class="frac"><span>1</span><span><i>T</i><sub>1</sub></span></span>)</dd>
-  </dl></section>`;
+  return `<section class="card drawer formula" aria-label="Formula sheet"><h3>Constants and formulas</h3><dl>${BOOK.formula}</dl>${BOOK.ptable ? periodicTable() : ''}</section>`;
 }
+/* Grid row and column of element z in the usual layout, with La–Yb and Ac–No in two rows below (rows 9 and 10). */
+function ptPos(z) {
+  if (z <= 2) return [1, z === 1 ? 1 : 18];
+  if (z <= 18) { const p = z <= 10 ? 2 : 3, o = z - (p === 2 ? 2 : 10); return [p, o <= 2 ? o : o + 10]; }
+  if (z <= 54) return z <= 36 ? [4, z - 18] : [5, z - 36];
+  const p = z <= 86 ? 6 : 7, o = z - (p === 6 ? 54 : 86);
+  return o <= 2 ? [p, o] : o <= 16 ? [p + 3, o + 1] : [p, o - 14];
+}
+/* PTABLE (from the bank) lists [symbol, molar mass] in order of atomic number. */
+function periodicTable() {
+  const cells = PTABLE.map(([sym, m], i) => {
+    const [r, c] = ptPos(i + 1);
+    return `<div class="pt__el" style="grid-row:${r};grid-column:${c}"><span>${i + 1}</span><b>${sym}</b><span>${m}</span></div>`;
+  }).join('');
+  return `<h3>Periodic table</h3><div class="table-wrap"><div class="ptable" role="img" aria-label="Periodic table with atomic numbers and molar masses">${cells}</div></div>`;
+}
+/* Points available on a paper, and a score as a share of them (for the badge colors). */
+const examTotal = e => e.questions.reduce((a, q) => a + q.pts, 0);
+const scoreBadge = (pts, e) => { const p = pts / examTotal(e); return p >= 0.8 ? 'badge--ok' : p >= 0.6 ? 'badge--pen' : 'badge--bad'; };
 const fmtWhen = at => at ? new Date(at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Earlier attempt';
 /* Review for an exam's past attempts: one button for a single attempt, a menu to pick one when there are more. */
 function reviewControl(e) {
@@ -408,7 +603,7 @@ function reviewControl(e) {
   const id = 'rev-' + e.id, open = S.menu === id;
   return `<div class="menu"><button type="button" class="btn btn--secondary btn--sm" data-act="menu" data-v="${id}" aria-haspopup="true" aria-expanded="${open}" aria-label="Review a past attempt at ${e.code}">Review (${tries.length})</button>
     ${open ? `<div class="menu__panel" role="menu"><div class="menu__label eyebrow">Attempts at ${e.code}</div>${tries.map((a, i) =>
-      `<button type="button" class="menu__item" role="menuitem" data-act="review-exam" data-v="${e.id}" data-i="${i}"><span>${fmtWhen(a.at)}${i === 0 ? ' · latest' : ''}</span><span class="mono">${a.pts}/100</span></button>`).join('')}</div>` : ''}</div>`;
+      `<button type="button" class="menu__item" role="menuitem" data-act="review-exam" data-v="${e.id}" data-i="${i}"><span>${fmtWhen(a.at)}${i === 0 ? ' · latest' : ''}</span><span class="mono">${a.pts}/${examTotal(e)}</span></button>`).join('')}</div>` : ''}</div>`;
 }
 /* ---------- study cycle: exam → learn → practice → next exam ---------- */
 const runName = () => S.step === 'learn' ? 'learning' : 'practice';
@@ -434,14 +629,14 @@ function nextStep() {
   if (c && c.step !== 'done') {
     const code = examById(c.e).code, a = cycleAttempt(), k = c.slots.length;
     if (c.step === 'learn') return { n: 2, title: `Learn what you missed on Exam ${code}`,
-      text: `You scored ${a ? a.pts : '—'}/100. ${slotList(c.slots)} ${k > 1 ? 'were' : 'was'} not fully right. Read the worked solution for each, then try two like it.`,
+      text: `You scored ${a ? a.pts : '—'}/${examTotal(examById(c.e))}. ${slotList(c.slots)} ${k > 1 ? 'were' : 'was'} not fully right. Read the worked solution for each, then try two like it.`,
       actions: `<button type="button" class="btn btn--primary" data-act="learn">Learn your ${k} mistake${k > 1 ? 's' : ''}</button>` };
     return { n: 3, title: `Practice what you missed on Exam ${code}`,
       text: `Redo ${k > 1 ? `the ${k} questions` : 'the question'} you missed (${slotList(c.slots)}), then a few fresh ones of each type.`,
       actions: `<button type="button" class="btn btn--primary" data-act="cycle-practice">Practice your misses</button>` };
   }
   const e = nextExam(), best = S.store.best[e.id];
-  const text = best != null ? `Every exam is taken. Your lowest score is ${e.code} at ${best}/100, so start there.`
+  const text = best != null ? `Every exam is taken. Your lowest score is ${e.code} at ${best}/${examTotal(e)}, so start there.`
     : c && c.slots.length ? `You worked through your mistakes on Exam ${examById(c.e).code}. Now test yourself on a new paper.`
     : c ? `Exam ${examById(c.e).code} was fully right. Now test yourself on a new paper.`
     : 'Work the whole paper like the real exam. Answers and worked solutions come after you submit.';
@@ -464,8 +659,8 @@ function homeView() {
     const best = S.store.best[e.id];
     return `<div class="paper">
       <div class="paper__code">${e.code}</div>
-      <div class="paper__meta"><span class="paper__title">${e.title}</span><span class="muted" style="font-size:var(--t-sm)">${e.note} · 12 questions · 100 pts</span></div>
-      <div class="paper__right">${reviewControl(e)}${best == null ? '<span class="badge">Not taken</span>' : `<span class="badge ${best >= 80 ? 'badge--ok' : best >= 60 ? 'badge--pen' : 'badge--bad'}">Best ${best}/100</span>`}
+      <div class="paper__meta"><span class="paper__title">${e.title}</span><span class="muted" style="font-size:var(--t-sm)">${e.note} · ${e.questions.length} questions · ${examTotal(e)} pts</span></div>
+      <div class="paper__right">${reviewControl(e)}${best == null ? '<span class="badge">Not taken</span>' : `<span class="badge ${scoreBadge(best, e)}">Best ${best}/${examTotal(e)}</span>`}
         <button type="button" class="btn btn--secondary btn--sm" data-act="start" data-v="${e.id}">${best == null ? 'Start' : 'Retake'}</button></div>
     </div>`;
   }).join('');
@@ -493,7 +688,7 @@ function homeView() {
     <section class="main-col">
       ${nextCard()}
       <div style="display:grid;gap:var(--s2)"><h2 style="font-size:var(--t-xl)">Practice exams</h2>
-        <p class="eyebrow">Exams taken ${taken}/${EXAMS.length} · Topics at 80%+ ${strong}/12</p></div>
+        <p class="eyebrow">Exams taken ${taken}/${EXAMS.length} · Topics at 80%+ ${strong}/${Object.keys(SKILLS).length}</p></div>
       <div class="papers">${papers}</div>
       ${topicMenu}
     </section>
@@ -597,12 +792,12 @@ const reviewBtn = i => `<button type="button" class="btn btn--ghost btn--sm" dat
 function resultsView() {
   const e = examById(S.examId), done = sessionRows();
   const total = done.reduce((a, x) => a + x.g.pts, 0);
-  const missed = done.filter(x => !x.g.allOk);
+  const missed = done.filter(x => !x.g.allOk), n = e.questions.length;
   const rows = done.map(x => `<tr><td class="mono">${pad2(x.q.slot)}</td><td>${SKILLS[x.q.slot].name}</td><td class="mono">${x.g.pts} / ${x.g.max}</td><td>${mark(x.g)}</td><td>${reviewBtn(x.i)}</td></tr>`).join('');
   return `${topbar()}<main style="display:grid;gap:var(--s6);max-width:820px">
-    <div class="score"><div class="score__fig">${SCORE_RING}<div style="text-align:center"><strong>${total}</strong><br><span>/ 100</span></div></div>
+    <div class="score"><div class="score__fig">${SCORE_RING}<div style="text-align:center"><strong>${total}</strong><br><span>/ ${examTotal(e)}</span></div></div>
       <div style="display:grid;gap:var(--s3)"><span class="eyebrow">Exam ${e.code} · ${e.title}${S.t1 ? ' · ' + fmtTime(S.t1 - S.t0) : ''}</span>
-        <h1 style="font-size:var(--t-2xl)">${missed.length ? `${12 - missed.length} of 12 fully right` : 'All 12 fully right'}</h1>
+        <h1 style="font-size:var(--t-2xl)">${missed.length ? `${n - missed.length} of ${n} fully right` : `All ${n} fully right`}</h1>
         <p class="muted">${missed.length ? 'Next: learn each question you missed from its worked solution, then practice it.' : `Nothing to fix here. Next: ${nextExam().id === e.id ? 'retake it later' : `Exam ${nextExam().code}`}.`}</p>
         <div class="actions">${missed.length ? `<button type="button" class="btn btn--primary" data-act="learn-attempt">Learn your ${missed.length} mistake${missed.length > 1 ? 's' : ''}</button>`
           : nextExam().id !== e.id ? `<button type="button" class="btn btn--primary" data-act="start" data-v="${nextExam().id}">Start ${nextExam().code}</button>` : ''}
@@ -785,6 +980,7 @@ root.addEventListener('click', ev => {
     case 'formula': S.formula = !S.formula; render(); break;
     case 'choose': { const d = draftFor(cur()); d[+t.dataset.pi] = +v; render(); break; }
     case 'sign': { const d = draftFor(cur()); d[+t.dataset.pi].sign = v; render(); break; }
+    case 'cell': { const row = draftFor(cur())[+t.dataset.pi][+t.dataset.r]; row[+t.dataset.c] = !row[+t.dataset.c]; render(); break; }
     case 'check': check(); break;
     case 'next': next(); break;
     case 'goto': case 'review': S.idx = +v; go('sheet'); break;
