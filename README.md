@@ -23,7 +23,7 @@ Equilibrium and acid–base questions were removed because this year's lectures 
 
 ## Final Exam trainer
 
-`chemiterp.html` covers the cumulative final, modeled on the two old finals: 20 question types worth 200 points, from classifying substances and naming compounds through kinetics, acid–base, redox balancing, electrochemistry and organic names. It has six practice finals, FA to FF, each harder than the one before, plus five topic-practice sets. The formula sheet includes a periodic table. Formulas, ion lists, products and equations are typed and checked; write charges after `^`, like `Fe^3+` or `SO4^2-`, and electrons as `e^-`.
+`chemiterp.html` covers the cumulative final, modeled on the two old finals: 20 question types worth 200 points, from classifying substances and naming compounds through kinetics, acid–base, redox balancing, electrochemistry and organic names. It has six practice finals, FA to FF, each harder than the one before, plus five topic-practice sets. The formula sheet includes a periodic table. Formulas, ion lists, products and equations are typed and checked; write charges after `^`, like `Fe^3+` or `SO4^2-`, electrons as `e^-` and the arrow as `->`. A "Reads as" line under each box shows how your answer will be read while you type, and "How to type it" lists examples. The switch in the top bar sets whether exams are graded at the end or after each question.
 
 ## Editing
 

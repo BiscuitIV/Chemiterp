@@ -162,6 +162,11 @@ p { margin: 0; }
 .choice__opt:disabled { cursor: default; }
 .choice__opt.is-right { border-color: var(--ok); background: var(--tint-ok); box-shadow: inset 0 0 0 1px var(--ok); }
 .choice__opt.is-wrong { border-color: var(--mark); background: var(--tint-bad); box-shadow: inset 0 0 0 1px var(--mark); }
+/* Small segmented control in the label voice (the top bar's grading switch) */
+.choice--sm { gap: 0; flex-wrap: nowrap; }
+.choice--sm .choice__opt { min-height: 32px; padding: 0 var(--s3); font-family: var(--font-mono); font-weight: 600; font-size: var(--t-xs); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.choice--sm .choice__opt + .choice__opt { margin-left: calc(-1 * var(--bw)); }
+.choice--sm .choice__opt[aria-checked="true"] { position: relative; }
 
 /* Badge */
 .badge {
@@ -196,6 +201,8 @@ p { margin: 0; }
 .brand__mark { color: var(--ink-2); }
 .brand:hover .brand__mark, .brand:focus-visible .brand__mark { color: var(--pen); }
 .topbar__actions { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
+.grading { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
+@media (max-width: 820px) { .grading { order: 3; width: 100%; } }
 /* Three columns so the middle control sits at the true center; wraps on narrow screens. */
 @media (min-width: 821px) {
   .topbar { display: grid; grid-template-columns: 1fr auto 1fr; }
@@ -294,8 +301,21 @@ button.weak__row:hover > span:first-child { color: var(--pen); }
 .results-parts { display: grid; gap: var(--s2); }
 .rp { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: var(--s2); align-items: start; font-size: var(--t-sm); }
 .rp svg { width: 20px; height: 20px; margin-top: 1px; }
+.rp__body { display: grid; gap: 2px; min-width: 0; }
+.rp__lbl { font-weight: 600; }
+.rp__k { color: var(--ink-2); }
 .rp__msg { color: var(--ink-2); }
 .rp__msg strong { color: var(--ink); font-weight: 600; }
+.legend { font-size: var(--t-sm); }
+.legend svg { width: 16px; height: 16px; vertical-align: -3px; }
+/* live "Reads as" line under a typed answer, and the "How to type it" fold */
+.preview { font-size: var(--t-sm); color: var(--ink-2); min-height: 1.5em; }
+.preview:empty { display: none; }
+.preview__k { font-family: var(--font-mono); font-weight: 500; font-size: var(--t-xs); letter-spacing: 0.06em; text-transform: uppercase; margin-right: var(--s1); }
+.preview .f { color: var(--ink); font-size: var(--t-md); }
+.preview__hint { color: var(--ink); }
+.typing summary { min-height: 32px; }
+.typing .table-wrap { padding-top: var(--s2); }
 .work { display: grid; gap: var(--s3); }
 .work h3, .rules h3 { font-size: var(--t-lg); line-height: 1.2; }
 .work ol { margin: 0; padding-left: var(--s5); display: grid; gap: var(--s3); }
@@ -306,6 +326,7 @@ button.weak__row:hover > span:first-child { color: var(--pen); }
 .step__do, .step__why { display: block; }
 .step__why { margin-top: var(--s1); color: var(--ink-2); }
 .step__why strong { color: var(--ink); }
+.step__tag { font-family: var(--font-mono); font-weight: 600; font-size: var(--t-xs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--pen); }
 .rules li::before { content: "§"; font-family: var(--font-display); font-weight: 600; color: var(--pen); }
 details.fold summary { cursor: pointer; list-style: none; display: flex; gap: var(--s2); align-items: center; }
 details.fold summary::-webkit-details-marker { display: none; }
