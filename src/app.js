@@ -173,7 +173,7 @@ const PREV_BANK = 3;
    tries: per exam id, finished attempts newest first { at: finish time or null if unknown, t: time taken in ms or null,
    pts, drafts, graded }, so any of them can be reviewed later. `last` is the older one-attempt form, migrated on load.
    cycle: where the student is in exam → learn → practice, for one exam attempt { e: exam id, at: that attempt's
-   finish time, slots: the question types not fully right, largest share of points lost first (byLoss), step: 'learn' | 'practice' | 'done' }, or null.
+   finish time, slots: the question types not fully right, lowest score on that attempt first (byScore), step: 'learn' | 'practice' | 'done' }, or null.
    grading: when exams are graded, 'end' (after Submit, like the real exam) or 'each' (after each question). A setting,
    not progress, so it survives a bank change and Reset. */
 const MAX_TRIES = 10;
@@ -224,6 +224,12 @@ function loadStore() {
 const lostShare = s => { const st = S.store.stats[s]; return st && st.max ? (st.max - st.pts) / st.max : null; };
 /* Question types, the one with the largest share of points lost first. */
 const byLoss = slots => slots.slice().sort((a, b) => (lostShare(b) || 0) - (lostShare(a) || 0) || a - b);
+/* Question types by their score on one exam attempt (share of its points earned), lowest first.
+   Ties keep the byLoss order, so the type with more points lost overall goes first. */
+const byScore = (slots, e, graded) => {
+  const share = s => { const g = graded[keyOf({ e, s })]; return g && g.max ? g.pts / g.max : 1; };
+  return byLoss(slots).sort((a, b) => share(a) - share(b));
+};
 /* Types below 80 % of their points, worst first. */
 const needWork = () => byLoss(Object.keys(SKILLS).map(Number).filter(s => lostShare(s) > 0.2));
 /* Adds a finished attempt to an exam's history, newest first, keeping the last MAX_TRIES. */
@@ -785,7 +791,7 @@ function homeView() {
   const rateBadge = p => p >= 0.8 ? 'badge--ok' : p >= 0.6 ? 'badge--pen' : 'badge--bad';
   const weak = needWork();
   const weakBlock = weak.length ? `<div class="weak">${weak.map(s => { const st = S.store.stats[s];
-      return `<button type="button" class="weak__row" data-act="practice-topic" data-v="${s}"><span>${SKILLS[s].name}</span><span class="badge ${rateBadge(rate(s))}">lost ${st.max - st.pts} of ${st.max} pts</span></button>`; }).join('')}</div>
+      return `<button type="button" class="weak__row" data-act="practice-topic" data-v="${s}"><span>${SKILLS[s].name}</span><span class="badge ${rateBadge(rate(s))}">${st.pts}/${st.max} points</span></button>`; }).join('')}</div>
       <button type="button" class="btn btn--secondary" data-act="practice-weak">Drill all</button>`
     : `<p class="muted" style="font-size:var(--t-sm)">Nothing yet. Topics where you lose more than 20% of the points show up here, the most points lost first. Click one to practice it.</p>`;
   const topicRows = Object.entries(SKILLS).map(([s, k]) => {
@@ -985,6 +991,8 @@ function startPractice(slotLists, label) {
 function startLearn() {
   const c = S.store.cycle, a = cycleAttempt();
   if (!c || !a) { S.store.cycle = null; saveStore(); go('home'); return; }
+  /* Lowest score on the attempt first (cycles saved before this were ordered by overall loss). */
+  c.slots = byScore(c.slots, c.e, a.graded); saveStore();
   practiceRun++;
   const q = [];
   c.slots.forEach(s => {
@@ -1002,17 +1010,18 @@ function startLearn() {
 function startCyclePractice() {
   const c = S.store.cycle;
   if (!c || !c.slots.length) { go('home'); return; }
-  /* The learn step changed the stats, so sort again: the type with the largest share of points lost goes first. */
-  c.slots = byLoss(c.slots); saveStore();
+  /* Same order as Learn: the lowest score on the exam attempt first. */
+  const a = cycleAttempt();
+  if (a) { c.slots = byScore(c.slots, c.e, a.graded); saveStore(); }
   practiceRun++;
   const exact = c.slots.map(s => ({ e: c.e, s }));
   const fresh = interleave(c.slots.map(s => refsFor(s, PRACTICE_SETS))).slice(0, Math.max(0, 20 - exact.length));
   runPractice([...exact, ...fresh].map(r => ({ ...r, n: practiceRun })), 'Exam ' + examById(c.e).code + ' mistakes', 'practice');
 }
 /* Points the study cycle at the exam attempt open on the results page, at its learn step.
-   The missed types are ordered by the share of their points lost so far, worst first. */
+   The missed types are ordered by their score on this attempt, lowest first. */
 function cycleFromResults() {
-  const slots = byLoss(sessionRows().filter(x => !x.g.allOk).map(x => x.q.slot));
+  const slots = byScore(sessionRows().filter(x => !x.g.allOk).map(x => x.q.slot), S.examId, S.graded);
   S.store.cycle = { e: S.examId, at: S.attemptAt, slots, step: slots.length ? 'learn' : 'done' };
   saveStore();
 }
