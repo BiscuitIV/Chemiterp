@@ -1,8 +1,10 @@
-/* ---------- Final Exam question bank: 6 practice finals x 20 problem types (each paper is harder than the one before) ----------
+/* ---------- Final Exam question bank: 7 practice finals x 20 problem types (each paper is harder than the one before) ----------
    Scope: see CLAUDE.md, "Final scope". All questions, wording and data are original. */
 const BOOK = {
   mark: 'CHEM 135 · Final', store: 'finaltrainer.v1', session: 'finaltrainer.session.v1',
   ptable: true,
+  /* Exam ids moved when FB was added between FA and the old FB; saved progress follows them (app.js renames data saved at PREV_BANK). */
+  renamed: { FB: 'FC', FC: 'FD', FD: 'FE', FE: 'FF', FF: 'FG' },
   signMsg: {
     8: 'The size is right but the sign is wrong. In a bond, the electrons count as belonging to the more electronegative atom. That atom gets the negative oxidation state.',
     13: 'The size is right but the sign is wrong. ΔH°rxn = products − reactants. Whatever sign ΔH°rxn has, ΔH for any amount has the same sign.',
@@ -399,8 +401,258 @@ const EXAMS = [
       'The slow step (RDS) is attacked by Cl•, an atom with an unpaired electron: radical. || Light splits {Cl2} into two Cl atoms. Each step passes the unpaired electron along, like a chain.'] }
 ] },
 
-/* ================= FINAL FB: final-exam level, more variation ================= */
-{ id: 'FB', code: 'FB', title: 'Practice final', note: 'Final-exam level with more variation', questions: [
+/* ================= FINAL FB: final-exam level, one small twist per question ================= */
+{ id: 'FB', code: 'FB', title: 'Practice final', note: 'Final-exam level with one small twist per question', questions: [
+  { slot: 1, pts: 8,
+    prompt: 'For each substance as it exists at room temperature (25 °C, 1 atm), mark how it is held together and, for an element, whether it is a metal, nonmetal or metalloid.',
+    parts: [grid(['{O2(g)}', 'C(s, diamond)', 'Al(s)', '{NH3(g)}', '{MgCl2(s)}', 'B(s)', 'Zn(s)', '{SO2(g)}'],
+      [[0, 4], [2, 4], [3], [0], [1], [2, 5], [3], [0]])],
+    steps: [
+      '{O2(g)}: molecular, nonmetal. || Oxygen gas is made of {O2} pairs. Only weak forces act between one pair and the next.',
+      'C(s, diamond): network covalent, nonmetal. || In diamond, each C bonds to four others, and the pattern runs through the whole crystal. Carbon is still a nonmetal.',
+      'B(s): network covalent, metalloid. || Boron atoms also bond into one endless network. Boron sits on the staircase line, so it is a metalloid.',
+      'Al(s) and Zn(s): metal only. || Metal atoms share a sea of electrons that move freely. That is metallic bonding.',
+      '{NH3(g)} and {SO2(g)}: molecular. || Both are nonmetals sharing electrons in small molecules. They are compounds, so they get no element box.',
+      '{MgCl2(s)}: ionic. || Mg (a group 2 metal) gives two electrons, one to each Cl. The {Mg^2+} and {Cl^-} ions pack into a lattice.'] },
+  { slot: 2, pts: 10,
+    prompt: 'a) What is the molar mass of {ZnSO4·7H2O}, in g/mol, to two decimal places?<br>b) How many moles of {Cl^-} ions are in 40.00 mL of 0.0750 M {AlCl3(aq)}?<br>c) How many moles of electrons move when 2.50 g of {MnCl2(s)} (molar mass 125.84 g/mol) is oxidized to {MnO2(s)}?',
+    parts: [num(287.54, { label: 'a) Molar mass', unit: 'g/mol', atol: 0.02, dp: 2, show: '287.54 g/mol', w: 3, traps: [
+      { v: 161.44, msg: 'You left out the water. The ·7H2O adds 7 × 18.015 = 126.11 g/mol.' }] }),
+      num(9.00e-3, { label: 'b) Moles of {Cl^-}', unit: 'mol', sf: 3, show: '9.00 × 10⁻³ mol', w: 3, traps: [
+        { v: 3.00e-3, msg: 'That is the moles of {AlCl3}. Each formula unit has 3 Cl, so multiply by 3.' }] }),
+      num(0.0397, { label: 'c) Moles of electrons', unit: 'mol e⁻', sf: 3, show: '0.0397 mol e⁻', w: 4, traps: [
+        { v: 0.0199, msg: 'Mn goes from +2 to +4. That is 2 electrons per Mn, not 1.' },
+        { v: 0.0795, msg: 'Mn starts at +2 in {MnCl2}, not at 0. Going to +4 is 2 electrons per Mn.' }] })],
+    steps: [
+      'a) Count the atoms: 1 Zn, 1 S, 4 O, and 7 {H2O}. || The ·7H2O is water locked in the crystal, so its mass counts too.',
+      'Add the masses: 65.38 + 32.06 + 4 × 15.999 + 7 × 18.015 = 65.38 + 32.06 + 63.996 + 126.105 = 287.54 g/mol.',
+      'b) Moles of {AlCl3} = 0.04000 L × 0.0750 mol/L = 3.00 × 10⁻³ mol. || Molarity is moles per liter, so change mL to L first.',
+      'Moles of {Cl^-} = 3 × 3.00 × 10⁻³ = 9.00 × 10⁻³ mol. || Each {AlCl3} gives 3 {Cl^-} ions when it dissolves.',
+      'c) Moles of {MnCl2} = 2.50 g ÷ 125.84 g/mol = 0.01987 mol. || Divide mass by molar mass to get moles.',
+      'Find the oxidation states. In {MnCl2}, each Cl is −1, so Mn is +2. In {MnO2}, each O is −2, so Mn is +4. || The oxidation states in a neutral compound add up to 0.',
+      'Mn goes from +2 to +4: it loses 2 electrons. Moles of electrons = 0.01987 × 2 = 0.0397 mol e⁻. || The rise in oxidation state is the number of electrons lost per atom.'] },
+  { slot: 3, pts: 12,
+    prompt: 'Write the formula for each name, and pick the correct name for each formula.',
+    parts: [fml('a) Cobalt(II) phosphate', 'Co3(PO4)2', { traps: [{ v: 'CoPO4', msg: 'CoPO₄ would be cobalt(III) phosphate. Cobalt(II) is Co²⁺, and it takes three Co²⁺ to balance two PO₄³⁻.' }, { v: 'Co2(PO4)3', msg: 'The numbers are swapped. Three Co²⁺ (+6) balance two PO₄³⁻ (−6), so Co₃(PO₄)₂.' }] }),
+      ch('b) {CCl4}', ['Carbon tetrachloride', 'Carbon(IV) chloride', 'Monocarbon tetrachloride', 'Carbon chloride'], 0),
+      ch('c) NaClO', ['Sodium chlorite', 'Sodium hypochlorite', 'Sodium chlorate', 'Sodium chloride oxide'], 1),
+      fml('d) Hypobromous acid', 'HBrO', { traps: [{ v: 'HBrO2', msg: 'HBrO₂ is bromous acid, from bromite. Hypobromous acid has one O fewer: it comes from hypobromite, BrO⁻.' }, { v: 'HBr', msg: 'HBr is hydrobromic acid. Hypobromous acid contains oxygen: it comes from hypobromite, BrO⁻.' }] })],
+    steps: [
+      'a) Cobalt(II) is {Co^2+} and phosphate is {PO4^3-}. || The Roman numeral II is the charge on the cobalt ion.',
+      'Balance the charges: 3 Co (+6) and 2 {PO4} (−6) give {Co3(PO4)2}. || The smallest number both 2 and 3 go into is 6. That sets 3 cobalt ions and 2 phosphate ions.',
+      'b) {CCl4} has two nonmetals, so name it with prefixes: carbon tetrachloride. || Tetra means 4. Mono is never used on the first element.',
+      'c) {ClO^-} is hypochlorite, so NaClO is sodium hypochlorite. || Hypo-…-ite has one O fewer than -ite ({ClO2^-}, chlorite). Sodium is in group 1, so it needs no Roman numeral.',
+      'd) Hypobromous acid comes from hypobromite, {BrO^-}. Add one H⁺ to cancel the charge: HBrO. || A hypo-…-ite ion gives a hypo-…-ous acid. Bromine names its oxoanions just like chlorine.'] },
+  { slot: 4, pts: 8,
+    prompt: 'Give the ion formulas asked for in each part, for the substance as it exists at 25 °C. Write N/A when the substance contains no ions.',
+    parts: [sp('a) Ions present in {KNO3(s)}', ['K^+', 'NO3^-'], { traps: [{ v: 'N^5+', msg: 'Nitrate stays together as one ion, {NO3^-}. Its N and O atoms are held by covalent bonds.' }, { v: 'O^2-', msg: 'Nitrate stays together as one ion, {NO3^-}. Its N and O atoms are held by covalent bonds.' }] }),
+      sp('b) Ions present in {PBr3(l)}', ['N/A'], { traps: [{ v: 'P^3+', msg: '{PBr3} is a liquid made of molecules of nonmetals only. It has no ions.' }, { v: 'Br^-', msg: '{PBr3} is a liquid made of molecules of nonmetals only. It has no ions.' }] }),
+      sp('c) Common single-atom ion formed by manganese', ['Mn^2+']),
+      sp('d) Common single-atom anion formed by nitrogen', ['N^3-'])],
+    steps: [
+      'a) {K^+} and {NO3^-}. || K (group 1) gives up one electron. Nitrate is a polyatomic ion: a group of atoms that stays together and carries the charge.',
+      'b) {PBr3} is all nonmetals and is a liquid: N/A. || Nonmetals share electrons instead of forming ions. So {PBr3} is made of neutral molecules.',
+      'c) Manganese forms {Mn^2+}. || Manganese loses its two 4s electrons. That leaves a half-filled 3d shell, which is especially stable.',
+      'd) Nitrogen gains three electrons: {N^3-}. || Nitrogen is in group 15. Three more electrons give it the same electrons as neon.'] },
+  { slot: 5, pts: 10,
+    prompt: 'Find the empirical formula of a white solid used to check the strength of bases, whose mass composition is 19.14% K, 2.47% H, 47.05% C and 31.34% O.',
+    parts: [fml('Empirical formula', 'KC8H5O4', { empirical: true })],
+    steps: [
+      'Pretend you have 100 g: 19.14 g K, 2.47 g H, 47.05 g C, 31.34 g O. || A percent is grams per 100 g. The formula only depends on the ratio, so any total works.',
+      'Change grams to moles: K 19.14 ÷ 39.098 = 0.4895; H 2.47 ÷ 1.008 = 2.450; C 47.05 ÷ 12.011 = 3.917; O 31.34 ÷ 15.999 = 1.959. || A formula counts atoms, and moles count atoms. Grams do not.',
+      'Divide each by the smallest, 0.4895: K 1.000, H 5.006, C 8.002, O 4.001. || The H percent is small, but H atoms are light. So there are many of them.',
+      'Round to whole numbers: K 1, H 5, C 8, O 4. The empirical formula is {KC8H5O4} (often written {KHC8H4O4}). || 5.006 and 8.002 are within rounding of whole numbers, so no multiplying is needed.'] },
+  { slot: 6, pts: 10,
+    prompt: 'Find the theoretical yield (the most that can form), in grams, of AgCl (143.32 g/mol) when 2.00 g of solid {AgNO3} (169.87 g/mol) is dissolved in 25.00 mL of 0.150 M {MgCl2(aq)}:<div class="eq">{2AgNO3(aq)} + {MgCl2(aq)} → {2AgCl(s)} + {Mg(NO3)2(aq)}</div>',
+    parts: [num(1.07, { label: 'Theoretical yield', unit: 'g', sf: 3, show: '1.07 g', traps: [
+      { v: 1.69, msg: 'You used {AgNO3} as the limiting reactant. Divide each amount by its coefficient: {MgCl2} runs out first.' },
+      { v: 0.537, msg: 'One {MgCl2} makes two AgCl. Multiply the moles of {MgCl2} by 2.' }] })],
+    steps: [
+      'Moles of {AgNO3} = 2.00 g ÷ 169.87 g/mol = 0.01177 mol. || For a solid, divide its mass by its molar mass.',
+      'Moles of {MgCl2} = 0.02500 L × 0.150 M = 3.75 × 10⁻³ mol. || For a solution, multiply molarity by volume in liters.',
+      'Divide each by its coefficient. {AgNO3}: 0.01177 ÷ 2 = 5.89 × 10⁻³. {MgCl2}: 3.75 × 10⁻³ ÷ 1 = 3.75 × 10⁻³. || The smaller number tells you which reactant runs out first.',
+      '{MgCl2} has the smaller number, so it is the limiting reactant. || Once {MgCl2} is used up, no more AgCl can form.',
+      'Moles of AgCl = 3.75 × 10⁻³ mol {MgCl2} × (2 AgCl ÷ 1 {MgCl2}) = 7.50 × 10⁻³ mol. || Each {MgCl2} brings two {Cl^-}, so it makes two AgCl.',
+      'Mass of AgCl = 7.50 × 10⁻³ mol × 143.32 g/mol = 1.07 g. || Keep 3 sig figs, because 2.00 g and 0.150 M have 3.'] },
+  { slot: 7, pts: 10,
+    prompt: 'A blue-violet laser emits light of wavelength 405 nm (1 nm = 10⁻⁹ m).<br>a) Calculate the frequency of this light, in Hz.<br>b) Calculate the energy of one mole of these photons, in kJ/mol.',
+    parts: [num(7.40e14, { label: 'a) Frequency', unit: 'Hz', sf: 3, show: '7.40 × 10¹⁴ Hz', w: 5, traps: [
+      { v: 7.40e5, msg: 'Change nm to m first: 405 nm = 405 × 10⁻⁹ m.' }] }),
+      num(295, { label: 'b) Energy', unit: 'kJ/mol', sf: 3, show: '295 kJ/mol', w: 5, traps: [
+        { v: 2.95e5, msg: 'That is in J/mol. Divide by 1000 to get kJ/mol.' },
+        { v: 4.90e-22, msg: 'That is the energy of one photon in kJ. Multiply by N_A for a mole of photons.' },
+        { v: 4.90e-19, msg: 'That is the energy of one photon in J. Multiply by N_A for a mole of photons, then change J to kJ.' }] })],
+    steps: [
+      'a) Change nm to m: 405 nm = 405 × 10⁻⁹ m. || The speed of light is in m/s, so the wavelength must be in m.',
+      'ν = c ÷ λ = 2.9979 × 10⁸ m/s ÷ (405 × 10⁻⁹ m) = 7.40 × 10¹⁴ Hz. || Rearrange c = λν to solve for ν.',
+      'b) Energy of a mole of photons: E = N_A × h × ν = 6.0221 × 10²³ × 6.6261 × 10⁻³⁴ × 7.402 × 10¹⁴ = 2.95 × 10⁵ J/mol. || One photon has E = hν. A mole of photons has N_A times that.',
+      'Change to kJ: 2.95 × 10⁵ J/mol ÷ 1000 = 295 kJ/mol. || 1 kJ = 1000 J. Keep 3 sig figs, from 405 nm.'] },
+  { slot: 8, pts: 10,
+    prompt: 'a) How many valence electrons does each species have? i) Si (Z = 14)  ii) Ni (Z = 28)  iii) Ga (Z = 31)  iv) {Mn^2+} (Z = 25)<br>b) Give the oxidation state, with its sign, of the named atom: i) S in {H2SO3}  ii) N in {NO2^-}  iii) Cl in {KClO3}',
+    parts: [whole('a i) Si', 4), whole('a ii) Ni', 10), whole('a iii) Ga', 3), whole('a iv) {Mn^2+}', 5),
+      { ...oxs('b i) S in {H2SO3}', 4), w: 2 }, { ...oxs('b ii) N in {NO2^-}', 3), w: 2 }, { ...oxs('b iii) Cl in {KClO3}', 5), w: 2 }],
+    steps: [
+      'a) Si is in group 14 (3s²3p²): 4 valence electrons. || For main-group atoms, count the outer s and p electrons.',
+      'Ga is [Ar]4s²3d¹⁰4p¹: 3 valence electrons. || Ga is a main-group atom (group 13). Its full 3d shell sits below the outer shell, so it does not count.',
+      'Ni is [Ar]4s²3d⁸: 2 + 8 = 10 valence electrons. || For transition metals, both the 4s and 3d electrons count. That equals the group number, 10.',
+      'Mn is [Ar]4s²3d⁵. {Mn^2+} loses its two 4s electrons, leaving [Ar]3d⁵: 5 valence electrons. || Transition-metal ions lose their 4s electrons before their 3d electrons.',
+      'b i) In {H2SO3}, H is +1 and O is −2. So 2(+1) + S + 3(−2) = 0, and S = +4. || In a neutral molecule the oxidation states add up to 0.',
+      'b ii) In {NO2^-}, O is −2. So N + 2(−2) = −1, and N = +3. || In an ion, the oxidation states add up to the ion\'s charge, not to 0.',
+      'b iii) In {KClO3}, K is +1 and O is −2. So +1 + Cl + 3(−2) = 0, and Cl = +5. || Fill in the atoms you know first, then solve for the one you don\'t.'] },
+  { slot: 9, pts: 10,
+    prompt: 'Put each set in order, from lowest to highest.',
+    parts: [ord('a) Increasing boiling point', ['{H2S}', '{H2O}', '{CH4}'], [2, 0, 1]),
+      ord('b) Increasing radius', ['{S^2-}', '{K^+}', '{Cl^-}'], [1, 2, 0]),
+      ord('c) Increasing effective nuclear charge', ['Al', 'Na', 'P'], [1, 0, 2]),
+      ord('d) Increasing first ionization energy', ['N', 'C', 'O'], [1, 2, 0]),
+      ord('e) Increasing bond length', ['C≡O', 'C–O', 'C=O'], [0, 2, 1])],
+    steps: [
+      'a) {CH4} is nonpolar, so it has dispersion forces only. {H2S} is polar, so it adds dipole–dipole forces. || More kinds of attraction between molecules means a higher boiling point.',
+      '{H2O} has hydrogen bonding (H on O), the strongest of the three. So {CH4} < {H2S} < {H2O}. || {H2S} has more electrons than {H2O}, but its forces are still weaker: S is not electronegative enough to hydrogen-bond.',
+      'b) {K^+}, {Cl^-} and {S^2-} all have 18 electrons. || When the electron count is the same, only the number of protons is different.',
+      'More protons pull the same electrons in tighter: {K^+} (19 protons) < {Cl^-} (17) < {S^2-} (16). || The ion with the most protons is the smallest.',
+      'c) Na < Al < P. || Across period 3, each step adds a proton, but the inner electrons stay the same. So the outer electrons feel a stronger pull.',
+      'd) C < O < N. || Ionization energy rises across period 2, but O is an exception. O has one pair of electrons sharing a 2p orbital, and they push each other, so one is easier to remove than N\'s.',
+      'e) C≡O < C=O < C–O. || More shared pairs pull the two atoms closer. A triple bond is shortest and a single bond is longest.'] },
+  { slot: 10, pts: 6,
+    prompt: 'Work out the best Lewis structure for ozone, {O3} (O–O–O, with one O in the center), and answer the questions about it.',
+    parts: [ch('a) Bonds from the central O to the two outer O atoms', ['Two single bonds', 'One single and one double bond', 'Two double bonds', 'One single and one triple bond'], 1, { w: 2 }),
+      whole('b) Lone pairs on the central O', 1, { w: 2 }),
+      ch('c) Formal charge on the central O', FC, 3, { inline: true, w: 2 })],
+    steps: [
+      'Count valence electrons: 3 × O 6 = 18. || {O3} has no charge, so nothing is added or taken away.',
+      'Draw O–O–O with single bonds (4 electrons). Fill both outer octets (12 more). Put the last 2 on the central O as a lone pair. || Fill the outer atoms first, then put leftovers on the central atom.',
+      'Check the central O: 2 bonds + 1 lone pair = 6 electrons. It does not have an octet yet. || Each bond counts 2 electrons for the central atom, and so does the lone pair.',
+      'Move one outer lone pair in to make a double bond: O=O–O, with one lone pair on the central O. || Now every atom has 8 electrons. The double bond could be on either side, so ozone has two resonance structures.',
+      'Formal charge on the central O = 6 − 2 − 3 = +1. || Formal charge = valence electrons − lone-pair electrons − bonds.',
+      'The single-bonded O: 6 − 6 − 1 = −1. The double-bonded O: 6 − 4 − 2 = 0. Total: +1 − 1 + 0 = 0. || The formal charges add up to the molecule\'s charge, 0. That is a good check.'] },
+  { slot: 11, pts: 8,
+    prompt: 'Predict the products when the two reactants are mixed in water, with the second one added in excess. Give each product with its state; no coefficients are needed. Write N/R when nothing happens.<div class="eq">a) {Pb(NO3)2(aq)} + {Na2SO4(aq)} →<br>b) {K2CO3(aq)} + {HNO3(aq)} →<br>c) {CuSO4(aq)} + KOH(aq) →<br>d) LiCl(aq) + {Mg(NO3)2(aq)} →</div>',
+    parts: [sp('a) Products', ['PbSO4(s)', 'NaNO3(aq)'], { states: true }),
+      sp('b) Products', ['KNO3(aq)', 'CO2(g)', 'H2O(l)'], { states: true, traps: [{ v: 'H2CO3(aq)', msg: 'Carbonic acid breaks down into {CO2(g)} and {H2O(l)}. That is why the mixture fizzes.' }] }),
+      sp('c) Products', ['Cu(OH)2(s)', 'K2SO4(aq)'], { states: true }),
+      sp('d) Products', ['N/R'], { states: true })],
+    steps: [
+      'a) {Pb^2+} meets {SO4^2-} and forms solid {PbSO4(s)}. {NaNO3(aq)} stays dissolved. || Lead(II) sulfate is one of the few sulfates that does not dissolve. Nitrates always dissolve.',
+      'b) {KNO3(aq)} + {CO2(g)} + {H2O(l)}. || The acid\'s H⁺ turns carbonate into {H2CO3}, which breaks down into {CO2} gas and water. The carbonate here is dissolved, but it still reacts this way.',
+      'c) {Cu(OH)2(s)} + {K2SO4(aq)}. || Transition-metal hydroxides don\'t dissolve. {Cu^2+} + {2OH^-} makes a pale blue solid.',
+      'd) N/R. || Swapping partners would give {LiNO3} and {MgCl2}. Both dissolve, and no gas or water forms. So the ions just stay in solution.'] },
+  { slot: 12, pts: 10,
+    prompt: 'Reduce each reaction to its net ionic equation, balanced.<div class="eq">a) HCl(aq) + {NaNO2(aq)} → NaCl(aq) + {HNO2(aq)}<br>b) {AlCl3(aq)} + NaOH(aq) → {Al(OH)3(s)} + NaCl(aq)</div>',
+    parts: [eqn('a) Net ionic equation', 'H^+(aq) + NO2^-(aq) -> HNO2(aq)', { w: 5 }),
+      eqn('b) Net ionic equation', 'Al^3+(aq) + 3OH^-(aq) -> Al(OH)3(s)', { w: 5 })],
+    steps: [
+      'a) Write the strong electrolytes as ions: {H^+} + {Cl^-} + {Na^+} + {NO2^-} → {Na^+} + {Cl^-} + {HNO2(aq)}. || HCl is a strong acid and the salts dissolve, so they split into ions. {HNO2} is a weak acid, so it stays whole.',
+      'Cross out {Na^+} and {Cl^-}: {H^+(aq)} + {NO2^-(aq)} → {HNO2(aq)}. || These spectator ions are the same on both sides. They do not take part.',
+      'b) {Na^+} and {Cl^-} are spectators. What is left: {Al^3+(aq)} + {OH^-(aq)} → {Al(OH)3(s)}. || The solid keeps its formula. Only dissolved strong electrolytes split into ions.',
+      'Balance with 3 {OH^-}: {Al^3+(aq)} + {3OH^-(aq)} → {Al(OH)3(s)}. || The solid has 3 OH groups. Charge check: +3 − 3 = 0, and the solid is neutral.'] },
+  { slot: 13, pts: 12,
+    prompt: 'a) From the ΔH°f values in the table, find ΔH°rxn, in kJ, for the combustion of ethane:<div class="eq">(1)  {2C2H6(g)} + {7O2(g)} → {4CO2(g)} + {6H2O(g)}</div>b) Ethane can be made by reaction (2). Find ΔH, in kJ, for running reaction (2) until it forms 40.0 L of {C2H6(g)} measured at 1.20 atm and 35.0 °C.<div class="eq">(2)  {C2H4(g)} + {H2(g)} → {C2H6(g)}    ΔH°rxn = −136.3 kJ</div>',
+    data: [['{C2H6(g)}', '−84.0'], ['{O2(g)}', '0'], ['{CO2(g)}', '−393.5'], ['{H2O(g)}', '−241.8']],
+    parts: [num(-2856.8, { label: 'a) ΔH°rxn(1)', signed: true, unit: 'kJ', atol: 0.15, dp: 1, show: '−2856.8 kJ', w: 6, traps: [
+      { v: -3192.8, msg: 'You added the reactants. ΔH°rxn = products − reactants.' },
+      { v: -2940.8, msg: 'There are 2 mol of {C2H6} in the equation. Multiply its ΔH°f by 2.' }] }),
+      num(-259, { label: 'b) Enthalpy change', signed: true, unit: 'kJ', sf: 3, show: '−259 kJ', w: 6, traps: [
+        { v: -2280, msg: 'Change the temperature to kelvin: 35.0 °C + 273.15 = 308.15 K.' },
+        { v: -267, msg: 'You used 298 K. The gas was measured at 35.0 °C, which is 308.15 K.' }] })],
+    steps: [
+      'a) Products: 4(−393.5) + 6(−241.8) = −1574.0 − 1450.8 = −3024.8 kJ. || Each ΔH°f is per mole, so multiply it by the coefficient.',
+      'Reactants: 2(−84.0) + 0 = −168.0 kJ. || {O2} is an element in its standard form, so its ΔH°f is 0.',
+      'ΔH°rxn = products − reactants = −3024.8 − (−168.0) = −2856.8 kJ. || Subtracting −168.0 is the same as adding 168.0.',
+      'b) Change the temperature to kelvin: T = 35.0 + 273.15 = 308.15 K. || The gas law needs T in kelvin, never in °C.',
+      'Moles of {C2H6} = PV ÷ RT = (1.20 atm × 40.0 L) ÷ (0.082057 × 308.15 K) = 1.898 mol. || Use R = 0.082057 because P is in atm and V in L.',
+      'ΔH = 1.898 mol × (−136.3 kJ ÷ 1 mol {C2H6}) = −259 kJ. || The −136.3 kJ is for 1 mol of {C2H6}, so multiply by the moles formed. Keep 3 sig figs.'] },
+  { slot: 14, pts: 12,
+    prompt: 'a) In the upper atmosphere, NO(g) + {O3(g)} → {NO2(g)} + {O2(g)} follows rate = k[NO][{O3}]. When [NO] = 1.0 × 10⁻⁶ M and [{O3}] = 2.0 × 10⁻⁶ M, the rate is 3.6 × 10⁻⁵ M/s. Calculate k and give its units.<br>b) Sodium-24 decays by first-order kinetics with a half-life of 15.0 hours. What percent of a sodium-24 sample has decayed after 40.0 hours?',
+    parts: [num(1.8e7, { label: 'a) k', tol: 0.02, sf: 2, show: '1.8 × 10⁷', w: 4, traps: [
+      { v: 36, msg: 'The rate law has two concentrations. Divide the rate by [NO] × [{O3}], not by [NO] alone.' },
+      { v: 18, msg: 'The rate law has two concentrations. Divide the rate by [NO] × [{O3}], not by [{O3}] alone.' }] }),
+      ch('Units of k', KUNITS, 1, { inline: true, w: 2 }),
+      num(84.3, { label: 'b) Percent decayed', unit: '%', sf: 3, show: '84.3 %', w: 6, traps: [
+        { v: 15.7, msg: 'That is the percent left. The question asks how much decayed: 100 − 15.7.' }] })],
+    steps: [
+      'a) Multiply the concentrations: [NO] × [{O3}] = 1.0 × 10⁻⁶ × 2.0 × 10⁻⁶ = 2.0 × 10⁻¹² M². || The rate law is first order in each reactant, so both appear once.',
+      'k = rate ÷ ([NO][{O3}]) = 3.6 × 10⁻⁵ ÷ 2.0 × 10⁻¹² = 1.8 × 10⁷. || Rearrange rate = k[NO][{O3}] to solve for k.',
+      'Units: (M/s) ÷ M² = M⁻¹·s⁻¹. || The total order is 1 + 1 = 2. A second-order rate constant always has these units.',
+      'b) Number of half-lives = 40.0 ÷ 15.0 = 2.667. || Each half-life cuts what is left in half.',
+      'Fraction left = (½)^2.667 = 0.157, which is 15.7 %. || After n half-lives, (½)ⁿ is left. This works even when n is not a whole number.',
+      'Percent decayed = 100 − 15.7 = 84.3 %. || Every atom that is not left has decayed.'] },
+  { slot: 15, pts: 10,
+    prompt: 'For the equilibrium<div class="eq">HF(aq) + NaCN(aq) ⇌ NaF(aq) + HCN(aq)</div>Ka(HF) = 6.8 × 10⁻⁴, Ka(HCN) = 6.2 × 10⁻¹⁰.',
+    parts: [eqn('a) Net ionic equation', 'HF(aq) + CN^-(aq) -> F^-(aq) + HCN(aq)', { w: 4 }),
+      ch('b) A conjugate acid–base pair in this reaction', ['HF and {F^-}', 'HF and {CN^-}', 'NaF and NaCN', 'HCN and HF'], 0, { w: 2 }),
+      ch('c) The reaction is', FAVOR, 1, { inline: true, w: 4 })],
+    steps: [
+      'a) HF and HCN are weak acids, so keep them as molecules. NaCN and NaF are soluble salts, so {Na^+} is a spectator. || Only strong electrolytes are split into ions.',
+      'Net ionic equation: HF(aq) + {CN^-(aq)} → {F^-(aq)} + HCN(aq). || Drop the spectator {Na^+} from both sides.',
+      'b) HF gives away H⁺ and becomes {F^-}. They are a conjugate pair. (So are HCN and {CN^-}.) || A conjugate pair differs by exactly one H⁺.',
+      'c) The acid on the left is HF (Ka 6.8 × 10⁻⁴). The acid on the right is HCN (Ka 6.2 × 10⁻¹⁰). || A bigger Ka means a stronger acid. So HF is much stronger.',
+      'The stronger acid is on the left, so the reaction goes to the right: product-favored. || The stronger acid gives its H⁺ away, and the mixture ends up mostly as the weaker acid, HCN.'] },
+  { slot: 16, pts: 12,
+    prompt: 'a) Calculate the pH of 0.20 M phenol, {C6H5OH(aq)}, a weak acid; pKa = 9.99.<br>b) Calculate the pH of 0.0120 M LiOH(aq).',
+    parts: [num(5.34, { label: 'a) pH', atol: 0.02, dp: 2, show: '5.34', w: 6, traps: [
+      { v: 0.70, msg: 'Phenol is a weak acid, so only a tiny part of it ionizes. Use Ka = 10^(−9.99) and x = √(Ka·C).' },
+      { v: 10.69, msg: 'You forgot the square root. x² = Ka·C, so x = √(Ka·C).' }] }),
+      num(12.08, { label: 'b) pH', atol: 0.01, dp: 2, show: '12.08', w: 6, traps: [
+        { v: 1.92, msg: 'That is pOH. pH = 14.00 − 1.92.' }] })],
+    steps: [
+      'a) Ka = 10^(−9.99) = 1.02 × 10⁻¹⁰. || pKa = −log Ka, so undo the log to get Ka.',
+      'Set up x²/(0.20 − x) = 1.02 × 10⁻¹⁰, where x = [H₃O⁺]. || Each phenol molecule that ionizes gives one H₃O⁺.',
+      'Use the shortcut: x ≈ √(1.02 × 10⁻¹⁰ × 0.20) = 4.52 × 10⁻⁶ M. || x is far under 5 % of 0.20, so 0.20 − x is close enough to 0.20.',
+      'pH = −log(4.52 × 10⁻⁶) = 5.34. || Keep two decimal places, because 0.20 M has two sig figs.',
+      'b) LiOH is a strong base, so [OH⁻] = 0.0120 M. pOH = −log 0.0120 = 1.921. || Group 1 hydroxides split up completely, one {OH^-} each.',
+      'pH = 14.00 − 1.921 = 12.08. || At 25 °C, pH + pOH = 14.00.'] },
+  { slot: 17, pts: 12,
+    prompt: 'This reaction takes place in basic solution. Balance it, adding {H2O} and {OH^-} where needed:<div class="eq">{ClO^-(aq)} + {S^2-(aq)} → {Cl^-(aq)} + S(s)</div>',
+    parts: [eqn('a) Balanced reduction half-reaction', 'ClO^-(aq) + H2O(l) + 2e^- -> Cl^-(aq) + 2OH^-(aq)', { w: 4 }),
+      eqn('b) Balanced oxidation half-reaction', 'S^2-(aq) -> S(s) + 2e^-', { w: 4 }),
+      eqn('c) Overall balanced reaction', 'ClO^-(aq) + S^2-(aq) + H2O(l) -> Cl^-(aq) + S(s) + 2OH^-(aq)', { w: 4 })],
+    steps: [
+      'Find what changes. Cl goes from +1 in {ClO^-} to −1 in {Cl^-}: it gains 2 electrons (reduced). || An oxidation state that goes down means electrons were gained.',
+      'S goes from −2 in {S^2-} to 0 in S: it loses 2 electrons (oxidized). || An oxidation state that goes up means electrons were lost.',
+      'a) Start with {ClO^-} → {Cl^-}. One O must be removed. || In base, the extra O ends up in {OH^-}.',
+      'Add one {H2O} on the left and two {OH^-} on the right: {ClO^-} + {H2O} → {Cl^-} + {2OH^-}. || Now O (2 = 2) and H (2 = 2) both balance.',
+      'Add 2 electrons on the left: {ClO^-} + {H2O} + {2e^-} → {Cl^-} + {2OH^-}. || Charge check: −3 on the left, −3 on the right.',
+      'b) {S^2-} → S + {2e^-}. || The S atoms already balance, and there is no O or H. Two electrons on the right balance the charge: −2 = −2.',
+      'c) Both half-reactions move 2 electrons, so add them as they are. || The electrons gained must equal the electrons lost. Here they already match.',
+      'Cancel the 2 e⁻: {ClO^-} + {S^2-} + {H2O} → {Cl^-} + S + {2OH^-}. || Check: O 2 = 2, H 2 = 2, charge −3 = −3.'] },
+  { slot: 18, pts: 10,
+    prompt: 'Answer using these standard reduction potentials.' + etable([['{Cu^2+(aq)} + {2e^-} → Cu(s)', '+0.34'], ['{Pb^2+(aq)} + {2e^-} → Pb(s)', '−0.13'], ['{Ni^2+(aq)} + {2e^-} → Ni(s)', '−0.25'], ['{Mg^2+(aq)} + {2e^-} → Mg(s)', '−2.37']]) +
+      'a) Calculate E°cell for the voltaic cell Mg(s) | {Mg^2+(aq)} || {Pb^2+(aq)} | Pb(s).<br>b) Is this reaction spontaneous under standard conditions? Pb(s) + {Ni^2+(aq)} → {Pb^2+(aq)} + Ni(s)',
+    parts: [num(2.24, { label: 'a) E°cell', signed: true, unit: 'V', atol: 0.005, dp: 2, show: '+2.24 V', w: 5, traps: [
+      { v: -2.50, msg: 'You added the potentials. E°cell = E°(cathode) − E°(anode) = −0.13 − (−2.37).' }] }),
+      ch('b) Spontaneous?', ['Yes', 'No'], 1, { inline: true, w: 5 })],
+    steps: [
+      'a) In line notation, the anode is on the left (Mg is oxidized) and the cathode on the right ({Pb^2+} is reduced). || Line notation always lists the anode first and the cathode last.',
+      'E°cell = E°(cathode) − E°(anode) = −0.13 − (−2.37) = +2.24 V. || Both values are reductions. Subtracting the anode\'s value accounts for it running backward, as an oxidation.',
+      'b) Pb would be oxidized (anode, −0.13 V) and {Ni^2+} reduced (cathode, −0.25 V). || Decide which species loses electrons and which gains them in the reaction as written.',
+      'E° = −0.25 − (−0.13) = −0.12 V. It is negative, so the reaction is not spontaneous. || {Ni^2+} has the lower reduction potential, so it cannot take electrons from Pb. The reverse reaction is the one that happens.'] },
+  { slot: 19, pts: 10,
+    prompt: 'An aqueous solution contains 1 M {Cu(NO3)2(aq)} and 1 M NaCl(aq) and undergoes electrolysis. Ignore any reaction of water itself. Nitrate cannot be oxidized, because its N is already at its highest oxidation state, +5.' + etable([['{Cl2(g)} + {2e^-} → {2Cl^-(aq)}', '+1.36'], ['{Cu^2+(aq)} + {2e^-} → Cu(s)', '+0.34'], ['{Na^+(aq)} + {e^-} → Na(s)', '−2.71']]),
+    parts: [ch('a) Reduced first at the cathode', ['{Cu^2+}', '{Na^+}', '{Cl^-}', '{NO3^-}'], 0, { inline: true }),
+      eqn('b) Cathode half-reaction', 'Cu^2+(aq) + 2e^- -> Cu(s)'),
+      ch('c) Oxidized first at the anode', ['{Cu^2+}', '{Na^+}', '{Cl^-}', '{NO3^-}'], 2, { inline: true }),
+      eqn('d) Anode half-reaction', '2Cl^-(aq) -> Cl2(g) + 2e^-')],
+    steps: [
+      'a) Only the cations can be reduced. {Cu^2+} (+0.34 V) is far higher than {Na^+} (−2.71 V), so {Cu^2+} is reduced first. || A higher E° means a stronger pull on electrons.',
+      'b) {Cu^2+(aq)} + {2e^-} → Cu(s). || Copper metal coats the cathode.',
+      'c) Only the anions can be oxidized. {NO3^-} cannot lose more electrons, so {Cl^-} is the only choice. || N in nitrate is already +5, the most it can be. Chloride is −1, so it can lose an electron.',
+      'd) {2Cl^-(aq)} → {Cl2(g)} + {2e^-}. || This is the table\'s reduction written backward. In an oxidation, the electrons go on the right. Chlorine is a gas at 25 °C.'] },
+  { slot: 20, pts: 10,
+    prompt: 'a) Name the compound {CH3CH2CH(CH3)CH2OH}.<br>b) Ethylene reacts with water in acid, {CH2=CH2} + {H2O} → {CH3CH2OH}, in three steps:<div class="eq">Step 1 (RDS):  the C=C π electrons attack {H^+} (from {H3O^+}), giving {CH3CH2^+}<br>Step 2:  a water molecule bonds to {CH3CH2^+}, giving {CH3CH2OH2^+}<br>Step 3:  {CH3CH2OH2^+} gives {H^+} back to water</div>Classify the reaction.',
+    parts: [ch('a) Name', ['2-Methyl-1-butanol', '3-Methyl-4-butanol', '2-Ethyl-1-propanol', '2-Methyl-1-pentanol'], 0, { w: 8 }),
+      ch('b) What kind of change happens to the organic molecule?', RXTYPES, 0, { inline: true }),
+      ch('What kind of step is the rate-determining step?', MECH, 0, { inline: true })],
+    steps: [
+      'a) Find the longest chain that includes the carbon with the OH: HO–CH₂–CH(CH₃)–CH₂–CH₃. It has 4 carbons: butanol. || The main chain must contain the carbon with the -OH. The -OH gives the -ol ending.',
+      'Number from the OH end: OH on C1, the methyl branch on C2. || The -OH gets the lowest number. Numbering from the other end would put it on C4.',
+      'Name: 2-methyl-1-butanol (also written 2-methylbutan-1-ol). || "2-ethyl-1-propanol" is a common mistake. An ethyl on C2 means you missed a longer chain.',
+      'b) H and OH add across the C=C, and the double bond becomes single: addition. || Two molecules join into one, and nothing leaves. The {H^+} is given back at the end, so it is a catalyst.',
+      'In the slow step (RDS), the electron-rich C=C attacks {H^+}, which is electron-poor: electrophilic. || An electrophile is a species that seeks electrons, like {H^+}.'] }
+] },
+
+/* ================= FINAL FC: final-exam level, more variation ================= */
+{ id: 'FC', code: 'FC', title: 'Practice final', note: 'Final-exam level with more variation', questions: [
   { slot: 1, pts: 8,
     prompt: 'For each substance as it exists at room temperature (25 °C, 1 atm), mark how it is held together and, for an element, whether it is a metal, nonmetal or metalloid.',
     parts: [grid(['{I2(s)}', 'C(s, graphite)', 'Mg(s)', '{SiO2(s)}', '{CaF2(s)}', '{H2S(g)}', 'Ge(s)', '{SnCl4(l)}'],
@@ -636,8 +888,8 @@ const EXAMS = [
       'All the bonds break and form at the same time, in one step: concerted. || With only one step, that step is also the rate-determining step.'] }
 ] },
 
-/* ================= FINAL FC: unit conversions and reverse steps ================= */
-{ id: 'FC', code: 'FC', title: 'Practice final', note: 'Harder: unit conversions and reverse steps', questions: [
+/* ================= FINAL FD: unit conversions and reverse steps ================= */
+{ id: 'FD', code: 'FD', title: 'Practice final', note: 'Harder: unit conversions and reverse steps', questions: [
   { slot: 1, pts: 8,
     prompt: 'For each substance as it exists at room temperature (25 °C, 1 atm), mark how it is held together and, for an element, whether it is a metal, nonmetal or metalloid.',
     parts: [grid(['{Br2(l)}', 'Na(s)', '{NH4NO3(s)}', 'SiC(s)', 'C(s, diamond)', '{H2O2(l)}', 'B(s)', '{CH3OH(l)}'],
@@ -877,8 +1129,8 @@ const EXAMS = [
       'In the slow step (RDS), the electron-rich C=C attacks {Br2}, which is electron-poor: electrophilic. || The electron-poor species being attacked is called the electrophile, and the step is named after it.'] }
 ] },
 
-/* ================= FINAL FD: more knowledge per part ================= */
-{ id: 'FD', code: 'FD', title: 'Practice final', note: 'Harder: hydrates, peroxides, complexes, tricky ions', questions: [
+/* ================= FINAL FE: more knowledge per part ================= */
+{ id: 'FE', code: 'FE', title: 'Practice final', note: 'Harder: hydrates, peroxides, complexes, tricky ions', questions: [
   { slot: 1, pts: 8,
     prompt: 'For each substance as it exists at room temperature (25 °C, 1 atm), mark how it is held together and, for an element, whether it is a metal, nonmetal or metalloid.',
     parts: [grid(['Hg(l)', '{P4(s)}', '{NaHCO3(s)}', '{OsO4(s)}', '{Cl2(g)}', 'GaAs(s)', '{Al2O3(s)}', 'K(s)'],
@@ -1115,8 +1367,8 @@ const EXAMS = [
       'In the slow step (RDS), the lone pair on {CN^-} attacks the electron-poor carbon of C=O: nucleophilic. || A nucleophile gives an electron pair to an atom that is positive or partly positive.'] }
 ] },
 
-/* ================= FINAL FE: multi-step problems ================= */
-{ id: 'FE', code: 'FE', title: 'Practice final', note: 'Hardest but one: multi-step problems that combine ideas', questions: [
+/* ================= FINAL FF: multi-step problems ================= */
+{ id: 'FF', code: 'FF', title: 'Practice final', note: 'Hardest but one: multi-step problems that combine ideas', questions: [
   { slot: 1, pts: 8,
     prompt: 'For each substance as it exists at room temperature (25 °C, 1 atm), mark how it is held together and, for an element, whether it is a metal, nonmetal or metalloid.',
     parts: [grid(['{O3(g)}', '{C60(s)}', '{Si3N4(s)}', '{BF3(g)}', 'Ba(s)', '{KO2(s)}', '{Fe2O3(s)}', 'W(s)'],
@@ -1351,8 +1603,8 @@ const EXAMS = [
       'The slow step (RDS) is an attack by I•, an atom with an unpaired electron: radical. || The radical breaks the C=C double bond for a moment, which lets the two ends rotate.'] }
 ] },
 
-/* ================= FINAL FF: hardest, reverse problems and exceptions ================= */
-{ id: 'FF', code: 'FF', title: 'Practice final', note: 'Hardest: reverse problems, exceptions and subtle cases', questions: [
+/* ================= FINAL FG: hardest, reverse problems and exceptions ================= */
+{ id: 'FG', code: 'FG', title: 'Practice final', note: 'Hardest: reverse problems, exceptions and subtle cases', questions: [
   { slot: 1, pts: 8,
     prompt: 'For each substance as it exists at room temperature (25 °C, 1 atm), mark how it is held together and, for an element, whether it is a metal, nonmetal or metalloid.',
     parts: [grid(['Sn(s)', '{HgCl2(s)}', '{CO2(g)}', '{NH4ClO4(s)}', 'BN(s)', '{SiCl4(l)}', 'Ga(s)', '{H2(g)}'],

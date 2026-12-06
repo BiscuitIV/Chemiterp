@@ -166,27 +166,66 @@ function energySVG(lv) {
 /* Each question bank (src/data.js, src/final-data.js) defines BOOK: storage keys, brand, formula sheet and slot-specific messages. */
 const STORE_KEY = BOOK.store;
 /* Bump when exam ids or slot numbers are reassigned, so saved scores and per-slot stats don't attach to different papers or topics. */
-const BANK = 3;
-/* stats: per slot, n questions graded and r fully right.
+const BANK = 4;
+/* Data saved at PREV_BANK is kept: exam ids listed in BOOK.renamed (old id → new id) are moved to their new names. */
+const PREV_BANK = 3;
+/* stats: per slot, pts earned and max possible, summed over every graded question of that type (exams and practice).
    tries: per exam id, finished attempts newest first { at: finish time or null if unknown, t: time taken in ms or null,
    pts, drafts, graded }, so any of them can be reviewed later. `last` is the older one-attempt form, migrated on load.
    cycle: where the student is in exam → learn → practice, for one exam attempt { e: exam id, at: that attempt's
-   finish time, slots: the question types not fully right, in paper order, step: 'learn' | 'practice' | 'done' }, or null.
+   finish time, slots: the question types not fully right, largest share of points lost first (byLoss), step: 'learn' | 'practice' | 'done' }, or null.
    grading: when exams are graded, 'end' (after Submit, like the real exam) or 'each' (after each question). A setting,
    not progress, so it survives a bank change and Reset. */
 const MAX_TRIES = 10;
-const emptyStore = (grading = 'end') => ({ bank: BANK, best: {}, weak: {}, stats: {}, tries: {}, cycle: null, grading });
+const emptyStore = (grading = 'end') => ({ bank: BANK, best: {}, stats: {}, tries: {}, cycle: null, grading });
+/* Renaming for data saved at PREV_BANK. Builds new objects, so FB → FC and FC → FD cannot collide.
+   A drafts/graded key is id:slot[:run][:w]; only the id before the first ':' changes. */
+const RENAMED = BOOK.renamed || {};
+const renameId = id => RENAMED[id] || id;
+const renameKey = k => { const i = k.indexOf(':'); return i < 0 ? renameId(k) : renameId(k.slice(0, i)) + k.slice(i); };
+const renameKeys = (o, f) => o ? Object.fromEntries(Object.entries(o).map(([k, v]) => [f(k), v])) : o;
+const renameTry = a => ({ ...a, drafts: renameKeys(a.drafts, renameKey), graded: renameKeys(a.graded, renameKey) });
+function renameStore(s) {
+  const tries = Object.fromEntries(Object.entries(s.tries || {}).map(([id, list]) => [renameId(id), list.map(renameTry)]));
+  const last = s.last && Object.fromEntries(Object.entries(s.last).map(([id, a]) => [renameId(id), renameTry(a)]));
+  return { ...s, bank: BANK, best: renameKeys(s.best, renameId), tries, last, cycle: s.cycle && { ...s.cycle, e: renameId(s.cycle.e) } };
+}
+function renameSession(k) {
+  return { ...k, bank: BANK, examId: k.examId && renameId(k.examId), queue: (k.queue || []).map(r => ({ ...r, e: renameId(r.e) })),
+    drafts: renameKeys(k.drafts, renameKey), graded: renameKeys(k.graded, renameKey) };
+}
+/* Points per slot from saved exam attempts, for stores kept before stats counted points. Practice runs kept no points. */
+function statsFromTries(tries) {
+  const st = {};
+  Object.values(tries).forEach(list => list.forEach(a => Object.entries(a.graded || {}).forEach(([k, g]) => {
+    if (!g) return;
+    const s = k.split(':')[1], x = st[s] || (st[s] = { pts: 0, max: 0 });
+    x.pts += g.pts; x.max += g.max;
+  })));
+  return st;
+}
 function loadStore() {
   try {
-    const s = JSON.parse(localStorage.getItem(STORE_KEY) || '{}'), same = s.bank === BANK;
+    let s = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+    if (s.bank === PREV_BANK) s = renameStore(s);
+    const same = s.bank === BANK;
     const tries = same ? s.tries || {} : {};
     if (same && s.last) Object.entries(s.last).forEach(([id, a]) => {
       if (!tries[id]) tries[id] = [{ at: null, pts: Object.values(a.graded).reduce((n, g) => n + (g ? g.pts : 0), 0), ...a }];
     });
     const cycle = same && s.cycle && tries[s.cycle.e] ? s.cycle : null;
-    return { ...emptyStore(s.grading === 'each' ? 'each' : 'end'), best: same ? s.best || {} : {}, weak: same ? s.weak || {} : {}, stats: same ? s.stats || {} : {}, tries, cycle };
+    /* Older stats counted questions ({n, r}); a slot without max gets its points from the saved attempts. */
+    const seed = statsFromTries(tries), stats = {};
+    Object.keys(SKILLS).forEach(k => { const x = same && s.stats && s.stats[k]; if (x && x.max != null) stats[k] = { pts: x.pts, max: x.max }; else if (seed[k]) stats[k] = seed[k]; });
+    return { ...emptyStore(s.grading === 'each' ? 'each' : 'end'), best: same ? s.best || {} : {}, stats, tries, cycle };
   } catch (e) { return emptyStore(); }
 }
+/* Share of the possible points lost on one question type, or null if none graded yet. */
+const lostShare = s => { const st = S.store.stats[s]; return st && st.max ? (st.max - st.pts) / st.max : null; };
+/* Question types, the one with the largest share of points lost first. */
+const byLoss = slots => slots.slice().sort((a, b) => (lostShare(b) || 0) - (lostShare(a) || 0) || a - b);
+/* Types below 80 % of their points, worst first. */
+const needWork = () => byLoss(Object.keys(SKILLS).map(Number).filter(s => lostShare(s) > 0.2));
 /* Adds a finished attempt to an exam's history, newest first, keeping the last MAX_TRIES. */
 function addTry(id, a) { S.store.tries[id] = [a, ...(S.store.tries[id] || [])].slice(0, MAX_TRIES); }
 function saveStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S.store)); } catch (e) { /* storage unavailable */ } }
@@ -741,21 +780,23 @@ function homeView() {
         <button type="button" class="btn btn--secondary btn--sm" data-act="start" data-v="${e.id}">${best == null ? 'Start' : 'Retake'}</button></div>
     </div>`;
   }).join('');
-  const weak = Object.entries(S.store.weak).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
-  const weakBlock = weak.length ? `<div class="weak">${weak.map(([s, n]) => `<button type="button" class="weak__row" data-act="practice-topic" data-v="${s}"><span>${SKILLS[s].name}</span><span class="badge badge--bad">${n} miss${n > 1 ? 'es' : ''}</span></button>`).join('')}</div>
+  /* Share of the possible points earned on one question type. */
+  const rate = s => { const p = lostShare(s); return p == null ? null : 1 - p; };
+  const rateBadge = p => p >= 0.8 ? 'badge--ok' : p >= 0.6 ? 'badge--pen' : 'badge--bad';
+  const weak = needWork();
+  const weakBlock = weak.length ? `<div class="weak">${weak.map(s => { const st = S.store.stats[s];
+      return `<button type="button" class="weak__row" data-act="practice-topic" data-v="${s}"><span>${SKILLS[s].name}</span><span class="badge ${rateBadge(rate(s))}">lost ${st.max - st.pts} of ${st.max} pts</span></button>`; }).join('')}</div>
       <button type="button" class="btn btn--secondary" data-act="practice-weak">Drill all</button>`
-    : `<p class="muted" style="font-size:var(--t-sm)">Nothing yet. Topics you miss show up here. Click one to practice it.</p>`;
-  /* Share of graded questions of one type that were fully right, as a badge. */
-  const rate = s => { const st = S.store.stats[s]; return st && st.n ? st.r / st.n : null; };
+    : `<p class="muted" style="font-size:var(--t-sm)">Nothing yet. Topics where you lose more than 20% of the points show up here, the most points lost first. Click one to practice it.</p>`;
   const topicRows = Object.entries(SKILLS).map(([s, k]) => {
     const st = S.store.stats[s], p = rate(s);
-    const badge = p == null ? '<span class="badge">Not tried</span>' : `<span class="badge ${p >= 0.8 ? 'badge--ok' : p >= 0.6 ? 'badge--pen' : 'badge--bad'}">${st.r}/${st.n} right</span>`;
+    const badge = p == null ? '<span class="badge">Not tried</span>' : `<span class="badge ${rateBadge(p)}">${st.pts}/${st.max} pts</span>`;
     return `<div class="weak__row topic"><button type="button" class="topic__name" data-act="practice-topic" data-v="${s}" aria-label="Practice ${esc(k.name)}"><span class="mono muted">Q${s}</span> ${k.name}</button>
       <span class="row">${badge}</span></div>`;
   }).join('');
   const topicMenu = `<details class="card fold"${S.confirmReset ? ' open' : ''}><summary><h2 style="font-size:var(--t-xl)">Practice one topic</h2></summary>
     <div style="display:grid;gap:var(--s4);padding-top:var(--s4)">
-      <p class="muted" style="font-size:var(--t-sm)">Click a topic to practice it. The badge counts the questions of that type you got fully right, in exams and practice.</p>
+      <p class="muted" style="font-size:var(--t-sm)">Click a topic to practice it. The badge shows the points you earned on that type out of the points it was worth, in exams and practice.</p>
       <div class="weak">${topicRows}</div>
       ${S.confirmReset ? `<button type="button" class="btn btn--danger btn--sm" style="justify-self:start" data-act="reset">Click again to erase progress</button>` : `<button type="button" class="btn btn--ghost btn--sm" style="justify-self:start" data-act="reset-ask">Reset saved progress</button>`}
     </div></details>`;
@@ -891,7 +932,7 @@ function resultsView() {
 function practiceDoneView() {
   const done = sessionRows(), right = done.filter(x => x.g.allOk).length;
   const rows = done.map(x => `<tr><td class="mono">${examById(x.r.e).code}·${pad2(x.q.slot)}</td><td>${SKILLS[x.q.slot].name}</td><td>${mark(x.g)}</td><td>${reviewBtn(x.i)}</td></tr>`).join('');
-  const weakLeft = Object.values(S.store.weak).some(n => n > 0), e = nextExam();
+  const weakLeft = needWork().length > 0, e = nextExam();
   /* In the study cycle the next step leads; outside it, the old drill-again offer stays. */
   const [say, lead] = S.step === 'learn' ? ['Step 2 of 3 done. Next: redo the questions you missed, then fresh ones.', `<button type="button" class="btn btn--primary" data-act="cycle-practice">Practice your misses</button>`]
     : S.step === 'practice' ? ['Cycle done. Next: test yourself on a full paper.', `<button type="button" class="btn btn--primary" data-act="start" data-v="${e.id}">${S.store.best[e.id] != null ? 'Retake' : 'Start'} Exam ${e.code}</button>`]
@@ -961,14 +1002,17 @@ function startLearn() {
 function startCyclePractice() {
   const c = S.store.cycle;
   if (!c || !c.slots.length) { go('home'); return; }
+  /* The learn step changed the stats, so sort again: the type with the largest share of points lost goes first. */
+  c.slots = byLoss(c.slots); saveStore();
   practiceRun++;
   const exact = c.slots.map(s => ({ e: c.e, s }));
   const fresh = interleave(c.slots.map(s => refsFor(s, PRACTICE_SETS))).slice(0, Math.max(0, 20 - exact.length));
   runPractice([...exact, ...fresh].map(r => ({ ...r, n: practiceRun })), 'Exam ' + examById(c.e).code + ' mistakes', 'practice');
 }
-/* Points the study cycle at the exam attempt open on the results page, at its learn step. */
+/* Points the study cycle at the exam attempt open on the results page, at its learn step.
+   The missed types are ordered by the share of their points lost so far, worst first. */
 function cycleFromResults() {
-  const slots = sessionRows().filter(x => !x.g.allOk).map(x => x.q.slot);
+  const slots = byLoss(sessionRows().filter(x => !x.g.allOk).map(x => x.q.slot));
   S.store.cycle = { e: S.examId, at: S.attemptAt, slots, step: slots.length ? 'learn' : 'done' };
   saveStore();
 }
@@ -997,10 +1041,8 @@ const refsFor = (slot, sets = DRILLS) => sets.map(d => ({ e: d.id, s: +slot }));
 function grade(r) {
   const q = getQ(r), res = gradeQ(q, draftFor(r));
   S.graded[keyOf(r)] = res;
-  const w = S.store.weak;
-  if (!res.allOk) w[q.slot] = (w[q.slot] || 0) + 1; else if (w[q.slot]) w[q.slot] = Math.max(0, w[q.slot] - 1);
-  const st = S.store.stats[q.slot] || (S.store.stats[q.slot] = { n: 0, r: 0 });
-  st.n++; if (res.allOk) st.r++;
+  const st = S.store.stats[q.slot] || (S.store.stats[q.slot] = { pts: 0, max: 0 });
+  st.pts += res.pts; st.max += res.max;
 }
 function check() {
   grade(cur());
@@ -1083,7 +1125,7 @@ root.addEventListener('click', ev => {
     case 'learn-attempt': cycleFromResults(); startLearn(); break;
     case 'cycle-practice': startCyclePractice(); break;
     case 'practice-weak': {
-      const slots = Object.entries(S.store.weak).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([s]) => +s);
+      const slots = needWork();
       if (slots.length) showBrief(slots, 'Need more work'); else go('home');
       break;
     }
@@ -1139,6 +1181,7 @@ function start(data) {
   let keep = data && data.s;
   if (!keep) { try { keep = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { /* storage unavailable */ } }
   try {
+    if (keep && keep.bank === PREV_BANK) keep = renameSession(keep);
     if (keep && keep.bank === BANK && keep.queue.every(r => getQ(r))) {
       KEEP.forEach(k => { if (k in keep) S[k] = keep[k]; });
       /* Time away from the page does not count on the exam clock. */

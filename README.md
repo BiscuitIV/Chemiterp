@@ -23,14 +23,14 @@ Equilibrium and acid–base questions were removed because this year's lectures 
 
 ## Final Exam trainer
 
-`chemiterp.html` covers the cumulative final, modeled on the two old finals: 20 question types worth 200 points, from classifying substances and naming compounds through kinetics, acid–base, redox balancing, electrochemistry and organic names. It has six practice finals, FA to FF, each harder than the one before, plus five topic-practice sets. The formula sheet includes a periodic table. Formulas, ion lists, products and equations are typed and checked; write charges after `^`, like `Fe^3+` or `SO4^2-`, electrons as `e^-` and the arrow as `->`. A "Reads as" line under each box shows how your answer will be read while you type, and "How to type it" lists examples. The switch in the top bar sets whether exams are graded at the end or after each question.
+`chemiterp.html` covers the cumulative final, modeled on the two old finals: 20 question types worth 200 points, from classifying substances and naming compounds through kinetics, acid–base, redox balancing, electrochemistry and organic names. It has seven practice finals, FA to FG, each harder than the one before, plus five topic-practice sets. The formula sheet includes a periodic table. Formulas, ion lists, products and equations are typed and checked; write charges after `^`, like `Fe^3+` or `SO4^2-`, electrons as `e^-` and the arrow as `->`. A "Reads as" line under each box shows how your answer will be read while you type, and "How to type it" lists examples. The switch in the top bar sets whether exams are graded at the end or after each question.
 
 ## Editing
 
 The HTML file is built from the source files in `src/`:
 
 - `src/data.js` holds the hidden Exam 3 bank (not built; uncomment the last line of `build.sh` to build it as `exam3.html`): `SKILLS` (topic names and "rules to remember"), `EXAMS` (10 exams x 12 questions, with answers, mistake messages and worked steps that explain the chemistry behind each move; 3F, 3G and 3H are harder, and 3I and 3J are the hardest) and `DRILLS` (5 topic-practice sets x 12 questions, used only by practice mode, so practice never repeats an exam question).
-- `src/final-data.js` holds the Final bank in the same shape: 6 papers and 5 practice sets of 20 questions, with `BOOK` (page settings) and `PTABLE` (periodic table).
+- `src/final-data.js` holds the Final bank in the same shape: 7 papers and 5 practice sets of 20 questions, with `BOOK` (page settings) and `PTABLE` (periodic table).
 - `src/app.js` holds the app logic: rendering, grading, practice mode, the study cycle and saved progress (scores, topic stats, past attempts and the run in progress).
 - `src/head.html` holds the title and all CSS. Design tokens are in `:root` at the top.
 
