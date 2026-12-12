@@ -169,7 +169,10 @@ const STORE_KEY = BOOK.store;
 const BANK = 4;
 /* Data saved at PREV_BANK is kept: exam ids listed in BOOK.renamed (old id → new id) are moved to their new names. */
 const PREV_BANK = 3;
-/* stats: per slot, pts earned and max possible, summed over every graded question of that type (exams and practice).
+/* recent: per slot, the scores (share of the points, 0 to 1) of the last RECENT_N graded questions of that type, oldest
+   first, from exams and practice. A practice answer given after a hint counts half. Mastery is their mean, so a type
+   recovers once the student gets it right a few times. seen: per drill question ('P3:7'), { at, ok } of its last grading,
+   so practice serves missed and unseen questions before ones already answered right.
    tries: per exam id, finished attempts newest first { at: finish time or null if unknown, t: time taken in ms or null,
    pts, drafts, graded }, so any of them can be reviewed later. `last` is the older one-attempt form, migrated on load.
    cycle: where the student is in exam → learn → practice, for one exam attempt { e: exam id, at: that attempt's
@@ -177,7 +180,8 @@ const PREV_BANK = 3;
    grading: when exams are graded, 'end' (after Submit, like the real exam) or 'each' (after each question). A setting,
    not progress, so it survives a bank change and Reset. */
 const MAX_TRIES = 10;
-const emptyStore = (grading = 'end') => ({ bank: BANK, best: {}, stats: {}, tries: {}, cycle: null, grading });
+const RECENT_N = 6;
+const emptyStore = (grading = 'end') => ({ bank: BANK, best: {}, recent: {}, seen: {}, tries: {}, cycle: null, grading });
 /* Renaming for data saved at PREV_BANK. Builds new objects, so FB → FC and FC → FD cannot collide.
    A drafts/graded key is id:slot[:run][:w]; only the id before the first ':' changes. */
 const RENAMED = BOOK.renamed || {};
@@ -194,15 +198,19 @@ function renameSession(k) {
   return { ...k, bank: BANK, examId: k.examId && renameId(k.examId), queue: (k.queue || []).map(r => ({ ...r, e: renameId(r.e) })),
     drafts: renameKeys(k.drafts, renameKey), graded: renameKeys(k.graded, renameKey) };
 }
-/* Points per slot from saved exam attempts, for stores kept before stats counted points. Practice runs kept no points. */
-function statsFromTries(tries) {
-  const st = {};
-  Object.values(tries).forEach(list => list.forEach(a => Object.entries(a.graded || {}).forEach(([k, g]) => {
-    if (!g) return;
-    const s = k.split(':')[1], x = st[s] || (st[s] = { pts: 0, max: 0 });
-    x.pts += g.pts; x.max += g.max;
-  })));
-  return st;
+/* Adds one graded score to a type's recent list, keeping the last RECENT_N. */
+function pushRecent(recent, slot, share) {
+  const list = recent[slot] || (recent[slot] = []);
+  list.push(Math.round(share * 1000) / 1000);
+  if (list.length > RECENT_N) list.splice(0, list.length - RECENT_N);
+}
+/* Recent scores per slot from saved exam attempts, oldest attempt first, for stores kept before recent scores existed. */
+function recentFromTries(tries) {
+  const recent = {};
+  Object.values(tries).flat().sort((a, b) => (a.at || 0) - (b.at || 0)).forEach(a => Object.entries(a.graded || {}).forEach(([k, g]) => {
+    if (g && g.max) pushRecent(recent, k.split(':')[1], g.pts / g.max);
+  }));
+  return recent;
 }
 function loadStore() {
   try {
@@ -214,14 +222,14 @@ function loadStore() {
       if (!tries[id]) tries[id] = [{ at: null, pts: Object.values(a.graded).reduce((n, g) => n + (g ? g.pts : 0), 0), ...a }];
     });
     const cycle = same && s.cycle && tries[s.cycle.e] ? s.cycle : null;
-    /* Older stats counted questions ({n, r}); a slot without max gets its points from the saved attempts. */
-    const seed = statsFromTries(tries), stats = {};
-    Object.keys(SKILLS).forEach(k => { const x = same && s.stats && s.stats[k]; if (x && x.max != null) stats[k] = { pts: x.pts, max: x.max }; else if (seed[k]) stats[k] = seed[k]; });
-    return { ...emptyStore(s.grading === 'each' ? 'each' : 'end'), best: same ? s.best || {} : {}, stats, tries, cycle };
+    /* Older stores summed points over all time (stats); their recent scores are rebuilt from the saved attempts. */
+    const recent = same && s.recent ? s.recent : recentFromTries(tries);
+    return { ...emptyStore(s.grading === 'each' ? 'each' : 'end'), best: same ? s.best || {} : {}, recent, seen: same && s.seen || {}, tries, cycle };
   } catch (e) { return emptyStore(); }
 }
-/* Share of the possible points lost on one question type, or null if none graded yet. */
-const lostShare = s => { const st = S.store.stats[s]; return st && st.max ? (st.max - st.pts) / st.max : null; };
+/* Mean recent score on one question type (0 to 1), or null if none graded yet; lostShare is the rest. */
+const mastery = s => { const r = S.store.recent[s]; return r && r.length ? r.reduce((a, b) => a + b, 0) / r.length : null; };
+const lostShare = s => { const m = mastery(s); return m == null ? null : 1 - m; };
 /* Question types, the one with the largest share of points lost first. */
 const byLoss = slots => slots.slice().sort((a, b) => (lostShare(b) || 0) - (lostShare(a) || 0) || a - b);
 /* Question types by their score on one exam attempt (share of its points earned), lowest first.
@@ -249,19 +257,26 @@ const S = {
   view: 'home', mode: 'exam', examId: null, idx: 0, queue: [], label: '', step: null, attemptAt: null,
   drafts: {}, graded: {}, menu: null, formula: false, confirmReset: false, confirmSubmit: false, confirmRestart: false, confirmReview: null, confirmReviewIdx: 0,
   blind: false, done: false, t0: 0, t1: 0, pause: 0,
-  briefSlots: [], briefLabel: '',
+  briefSlots: [], briefLabel: '', hints: {},
   store: loadStore()
 };
 /* The run in progress, saved so it survives a refresh or a closed tab (and live updates). */
 const SESSION_KEY = BOOK.session;
-const KEEP = ['view', 'mode', 'examId', 'idx', 'queue', 'label', 'step', 'attemptAt', 'drafts', 'graded', 'formula', 'blind', 'done', 't0', 't1', 'pause', 'briefSlots', 'briefLabel'];
+const KEEP = ['view', 'mode', 'examId', 'idx', 'queue', 'label', 'step', 'attemptAt', 'drafts', 'graded', 'formula', 'blind', 'done', 't0', 't1', 'pause', 'briefSlots', 'briefLabel', 'hints'];
 const snapshot = () => ({ bank: BANK, at: Date.now(), ...Object.fromEntries(KEEP.map(k => [k, S[k]])) });
 function saveSession() { try { localStorage.setItem(SESSION_KEY, JSON.stringify(snapshot())); } catch (e) { /* storage unavailable */ } }
-/* A ref points into an exam or a topic-practice set; both share the same shape. */
-const examById = id => EXAMS.find(e => e.id === id) || DRILLS.find(e => e.id === id);
-const getQ = r => examById(r.e).questions.find(q => q.slot === r.s);
+/* A ref points into an exam or a topic-practice set; both share the same shape. A ref with e 'G' is a generated
+   question: GEN[slot] (from the bank's generator file, if it has one) builds it from the seed g, so the same ref
+   always gives the same question, after a refresh too. */
+const GENS = typeof GEN === 'undefined' ? {} : GEN;
+const GEN_SET = { id: 'G', code: 'New', title: 'Fresh question', questions: [] };
+const genCache = {};
+function genQ(s, g) { const k = s + ':' + g; if (!genCache[k] && GENS[s]) genCache[k] = GENS[s](rngFrom(g)); return genCache[k]; }
+const genRef = s => ({ e: 'G', s: +s, g: Math.floor(Math.random() * 2147483647) });
+const examById = id => id === 'G' ? GEN_SET : EXAMS.find(e => e.id === id) || DRILLS.find(e => e.id === id);
+const getQ = r => r.e === 'G' ? genQ(r.s, r.g) : examById(r.e).questions.find(q => q.slot === r.s);
 /* w marks a worked example: an exam question shown with the student's graded answer, for reading, not answering. */
-const keyOf = r => r.e + ':' + r.s + (r.n != null ? ':' + r.n : '') + (r.w ? ':w' : '');
+const keyOf = r => r.e + ':' + r.s + (r.g != null ? ':g' + r.g : '') + (r.n != null ? ':' + r.n : '') + (r.w ? ':w' : '');
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 function newDraft(q) {
@@ -790,19 +805,20 @@ function homeView() {
   const rate = s => { const p = lostShare(s); return p == null ? null : 1 - p; };
   const rateBadge = p => p >= 0.8 ? 'badge--ok' : p >= 0.6 ? 'badge--pen' : 'badge--bad';
   const weak = needWork();
-  const weakBlock = weak.length ? `<div class="weak">${weak.map(s => { const st = S.store.stats[s];
-      return `<button type="button" class="weak__row" data-act="practice-topic" data-v="${s}"><span>${SKILLS[s].name}</span><span class="badge ${rateBadge(rate(s))}">${st.pts}/${st.max} points</span></button>`; }).join('')}</div>
+  const recentText = s => `${Math.round(rate(s) * 100)}% · last ${S.store.recent[s].length}`;
+  const weakBlock = weak.length ? `<div class="weak">${weak.map(s =>
+      `<button type="button" class="weak__row" data-act="practice-topic" data-v="${s}"><span>${SKILLS[s].name}</span><span class="badge ${rateBadge(rate(s))}">${recentText(s)}</span></button>`).join('')}</div>
       <button type="button" class="btn btn--secondary" data-act="practice-weak">Drill all</button>`
-    : `<p class="muted" style="font-size:var(--t-sm)">Nothing yet. Topics where you lose more than 20% of the points show up here, the most points lost first. Click one to practice it.</p>`;
+    : `<p class="muted" style="font-size:var(--t-sm)">Nothing yet. Topics where your recent score is below 80% show up here, lowest first. Click one to practice it.</p>`;
   const topicRows = Object.entries(SKILLS).map(([s, k]) => {
-    const st = S.store.stats[s], p = rate(s);
-    const badge = p == null ? '<span class="badge">Not tried</span>' : `<span class="badge ${rateBadge(p)}">${st.pts}/${st.max} pts</span>`;
+    const p = rate(s);
+    const badge = p == null ? '<span class="badge">Not tried</span>' : `<span class="badge ${rateBadge(p)}">${recentText(s)}</span>`;
     return `<div class="weak__row topic"><button type="button" class="topic__name" data-act="practice-topic" data-v="${s}" aria-label="Practice ${esc(k.name)}"><span class="mono muted">Q${s}</span> ${k.name}</button>
       <span class="row">${badge}</span></div>`;
   }).join('');
   const topicMenu = `<details class="card fold"${S.confirmReset ? ' open' : ''}><summary><h2 style="font-size:var(--t-xl)">Practice one topic</h2></summary>
     <div style="display:grid;gap:var(--s4);padding-top:var(--s4)">
-      <p class="muted" style="font-size:var(--t-sm)">Click a topic to practice it. The badge shows the points you earned on that type out of the points it was worth, in exams and practice.</p>
+      <p class="muted" style="font-size:var(--t-sm)">Click a topic to practice it. The badge shows your average score on your last questions of that type (up to 6), in exams and practice. Each run serves questions you missed or have not seen, then fresh ones.</p>
       <div class="weak">${topicRows}</div>
       ${S.confirmReset ? `<button type="button" class="btn btn--danger btn--sm" style="justify-self:start" data-act="reset">Click again to erase progress</button>` : `<button type="button" class="btn btn--ghost btn--sm" style="justify-self:start" data-act="reset-ask">Reset saved progress</button>`}
     </div></details>`;
@@ -874,8 +890,11 @@ function sheetView() {
     const more = S.queue.some(x => !S.graded[keyOf(x)]);
     actions = `<button type="button" class="btn btn--primary" data-act="next">${!more ? (S.mode === 'exam' ? 'See results' : 'Finish practice') : (S.mode === 'exam' ? 'Next question' : 'Next problem')}</button>`;
   } else {
-    actions = `<button type="button" class="btn btn--primary" data-act="check">Check answer</button>`;
+    const more = S.mode === 'practice' && !r.w && (S.hints[keyOf(r)] || 0) < hintsFor(q).length;
+    actions = `<button type="button" class="btn btn--primary" data-act="check">Check answer</button>${more ? `<button type="button" class="btn btn--ghost" data-act="hint">${S.hints[keyOf(r)] ? 'Another hint' : 'Show a hint'}</button>` : ''}`;
   }
+  const shown = !res && S.mode === 'practice' ? hintsFor(q).slice(0, S.hints[keyOf(r)] || 0) : [];
+  const hintBox = shown.length ? `<div class="notice" aria-live="polite">${ICON.info}<span>${shown.map((h, i) => `<strong>Hint ${i + 1}.</strong> ${boldNums(rich(h))}`).join('<br>')}</span></div>` : '';
   actions = `<div class="actions">${actions}</div>`;
   return `${topbar()}<main>
     <article class="sheet">
@@ -883,13 +902,18 @@ function sheetView() {
       <div class="sheet__body">
         <div class="prompt">${rich(q.prompt)}</div>${data}${fig}
         <form class="parts" data-form="sheet" novalidate>${parts}</form>
+        ${hintBox}
         ${actions}
-        ${res ? feedbackView(q, res, r.w) : ''}
+        ${res ? feedbackView(q, res, r.w, S.queue.some(x => x.of === keyOf(r))) : ''}
       </div>
     </article></main>`;
 }
-/* worked: the question is a worked example of the student's exam answer, so the heading says so. */
-function feedbackView(q, res, worked) {
+/* Hints for a practice question, shown one at a time before Check: the question's own hints, else the "why" half of
+   each step (never the "what to do" half, which holds the numbers and the answer). */
+const hintsFor = q => [...new Set(q.hints || q.steps.map(s => String(s).split(' || ')[1]).filter(Boolean))];
+/* worked: the question is a worked example of the student's exam answer, so the heading says so.
+   retried: a missed practice question that added a fresh one of its type to the end of the run. */
+function feedbackView(q, res, worked, retried) {
   const icon = res.allOk ? ICON.ok(2.6) : res.pts > 0 ? ICON.part(2.6) : ICON.bad(2.6);
   const head = worked ? 'Your exam answer, and how to solve it' : res.allOk ? 'Correct' : res.pts > 0 ? 'Partly right' : 'Incorrect';
   const rows = q.parts.map((p, i) => {
@@ -904,11 +928,12 @@ function feedbackView(q, res, worked) {
   const steps = q.steps.map(s => `<li>${stepHTML(s)}</li>`).join('');
   const rules = SKILLS[q.slot].rules.map(s => `<li><span>${boldNums(rich(s))}</span></li>`).join('');
   return `<section class="feedback" aria-live="polite">
-    <div class="verdict">${icon}<div><h2>${head}</h2><span class="mono">${res.pts} / ${res.max} pts</span></div></div>
+    <div class="verdict">${icon}<div><h2>${head}</h2><span class="mono">${res.pts} / ${res.max} pts${res.h ? ` · ${res.h} hint${res.h > 1 ? 's' : ''} used` : ''}</span></div></div>
     <div class="results-parts">${rows}</div>
     <details class="work fold"${res.allOk ? '' : ' open'}><summary><h3>Step-by-step solution</h3></summary><ol>${steps}</ol></details>
     <details class="rules fold"${res.allOk ? '' : ' open'}><summary><h3>Key ideas for this question type</h3></summary><ul>${rules}</ul></details>
     ${worked ? `<div class="notice">${ICON.info}<span>Next, apply it: two questions of this type, checked as you go.</span></div>` : ''}
+    ${retried ? `<div class="notice">${ICON.info}<span>A fresh question of this type was added to the end of this run, so you can try the skill again.</span></div>` : ''}
   </section>`;
 }
 const SCORE_RING = `<svg viewBox="0 0 220 130" aria-hidden="true"><path class="pencil pencil--bad" stroke-width="2.6" d="M38 100C12 76 20 34 74 18c56-16 122-6 134 34 12 42-34 66-98 68-48 2-82-12-92-36-8-20 6-40 30-52"/></svg>`;
@@ -963,6 +988,7 @@ function go(view, scrollTop = true) { S.view = view; S.menu = null; S.confirmRes
 /* Exams grade at the end (answers hidden until Submit, like the real exam) or after each question, per store.grading. */
 const examInProgress = () => S.mode === 'exam' && S.queue.length && !S.done;
 function startExam(id) {
+  S.hints = {};
   S.mode = 'exam'; S.examId = id; S.idx = 0; S.label = ''; S.step = null; S.attemptAt = null;
   S.blind = S.store.grading !== 'each'; S.done = false; S.t0 = Date.now(); S.t1 = 0; S.pause = 0;
   S.queue = examById(id).questions.map(q => ({ e: id, s: q.slot }));
@@ -978,13 +1004,15 @@ function interleave(slotLists) {
 }
 /* Starts a practice run (answers checked as you go). step: 'learn' or 'practice' for the study cycle, else null. */
 function runPractice(refs, label, step) {
-  S.mode = 'practice'; S.idx = 0; S.label = label; S.step = step; S.blind = false; S.done = false;
+  S.mode = 'practice'; S.idx = 0; S.label = label; S.step = step; S.blind = false; S.done = false; S.hints = {};
   S.queue = refs;
   go('sheet');
 }
-function startPractice(slotLists, label) {
+/* Topic practice: 6 questions for one type; for several, about 20 shared out (at least 2 each, 20 at most), types alternating. */
+function startPractice(slots, label) {
   practiceRun++;
-  runPractice(interleave(slotLists).slice(0, 20).map(r => ({ ...r, n: practiceRun })), label, null);
+  const k = slots.length === 1 ? 6 : Math.max(2, Math.ceil(20 / slots.length));
+  runPractice(interleave(slots.map(s => pickRefs(s, k))).slice(0, 20).map(r => ({ ...r, n: practiceRun })), label, null);
 }
 /* Learn step: per missed type, the exam question as a worked example (the student's graded answer, read-only),
    then two questions of that type from LEARN_SETS to apply it, checked as you go. */
@@ -1002,7 +1030,7 @@ function startLearn() {
       S.drafts[keyOf(w)] = a.drafts[k] || newDraft(getQ(w)); S.graded[keyOf(w)] = a.graded[k];
       q.push(w);
     }
-    refsFor(s, LEARN_SETS).forEach(r => q.push({ ...r, n: practiceRun }));
+    pickRefs(s, 2, LEARN_SETS).forEach(r => q.push({ ...r, n: practiceRun }));
   });
   runPractice(q, 'Exam ' + examById(c.e).code + ' mistakes', 'learn');
 }
@@ -1015,7 +1043,7 @@ function startCyclePractice() {
   if (a) { c.slots = byScore(c.slots, c.e, a.graded); saveStore(); }
   practiceRun++;
   const exact = c.slots.map(s => ({ e: c.e, s }));
-  const fresh = interleave(c.slots.map(s => refsFor(s, PRACTICE_SETS))).slice(0, Math.max(0, 20 - exact.length));
+  const fresh = interleave(c.slots.map(s => pickRefs(s, 3, PRACTICE_SETS))).slice(0, Math.max(0, 20 - exact.length));
   runPractice([...exact, ...fresh].map(r => ({ ...r, n: practiceRun })), 'Exam ' + examById(c.e).code + ' mistakes', 'practice');
 }
 /* Points the study cycle at the exam attempt open on the results page, at its learn step.
@@ -1039,22 +1067,41 @@ function reviewExam(id, i) {
 /* Worked examples keep the exam answer they show; everything else starts blank. */
 function restart() {
   if (S.mode === 'exam') { startExam(S.examId); return; }
+  S.queue = S.queue.filter(r => !r.retry);
   S.queue.filter(r => !r.w).forEach(r => { delete S.drafts[keyOf(r)]; delete S.graded[keyOf(r)]; });
-  S.idx = 0; S.done = false; go('sheet');
+  S.hints = {}; S.idx = 0; S.done = false; go('sheet');
 }
 /* Topic practice opens with the things to know for its topics. The run in progress is untouched until Start questions. */
 function showBrief(slots, label) { S.briefSlots = slots; S.briefLabel = label; go('brief'); }
-/* Practice questions come from DRILLS. The study cycle splits the sets so learn and practice never share a question. */
+/* Practice questions come from DRILLS, then from the generators. The study cycle splits the sets so learn and
+   practice never share a hand-written question. */
 const LEARN_SETS = DRILLS.slice(0, 2), PRACTICE_SETS = DRILLS.slice(2);
-const refsFor = (slot, sets = DRILLS) => sets.map(d => ({ e: d.id, s: +slot }));
+/* k questions of one type: drill questions missed last time (longest ago first), then drill questions never seen,
+   then fresh generated ones. Drill questions already answered right come back only for a bank without generators. */
+function pickRefs(slot, k, sets = DRILLS) {
+  const last = r => S.store.seen[r.e + ':' + r.s], fixed = sets.map(d => ({ e: d.id, s: +slot })).filter(getQ);
+  const byAge = list => list.sort((a, b) => last(a).at - last(b).at);
+  const out = [...byAge(fixed.filter(r => last(r) && !last(r).ok)), ...shuffle(fixed.filter(r => !last(r)))].slice(0, k);
+  while (out.length < k && GENS[slot]) out.push(genRef(slot));
+  return [...out, ...byAge(fixed.filter(r => last(r) && last(r).ok))].slice(0, k);
+}
 function grade(r) {
-  const q = getQ(r), res = gradeQ(q, draftFor(r));
-  S.graded[keyOf(r)] = res;
-  const st = S.store.stats[q.slot] || (S.store.stats[q.slot] = { pts: 0, max: 0 });
-  st.pts += res.pts; st.max += res.max;
+  const q = getQ(r), res = gradeQ(q, draftFor(r)), k = keyOf(r);
+  if (S.hints[k]) res.h = S.hints[k];
+  S.graded[k] = res;
+  pushRecent(S.store.recent, q.slot, (res.pts / res.max) * (res.h ? 0.5 : 1));
+  if (DRILLS.some(d => d.id === r.e)) S.store.seen[r.e + ':' + r.s] = { at: Date.now(), ok: res.allOk };
+}
+/* A missed practice question adds a fresh generated one of its type to the end of the run, up to MAX_RETRIES per type. */
+const MAX_RETRIES = 2;
+function addRetry(r) {
+  if (!GENS[r.s] || S.queue.filter(x => x.retry && x.s === r.s).length >= MAX_RETRIES) return;
+  S.queue.push({ ...genRef(r.s), n: r.n, retry: 1, of: keyOf(r) });
 }
 function check() {
-  grade(cur());
+  const r = cur();
+  grade(r);
+  if (S.mode === 'practice' && !r.w && !S.graded[keyOf(r)].allOk) addRetry(r);
   saveStore();
   render();
   const fb = root.querySelector('.feedback');
@@ -1107,7 +1154,7 @@ root.addEventListener('click', ev => {
   switch (act) {
     case 'home': if (S.view === 'sheet' && S.mode === 'exam' && !S.done) S.pause = Date.now() - S.t0; go('home'); break;
     case 'resume': if (S.pause) { S.t0 = Date.now() - S.pause; S.pause = 0; } go('sheet'); break;
-    case 'discard': S.queue = []; S.drafts = {}; S.graded = {}; S.idx = 0; S.pause = 0; S.step = null; render(); break;
+    case 'discard': S.queue = []; S.drafts = {}; S.graded = {}; S.hints = {}; S.idx = 0; S.pause = 0; S.step = null; render(); break;
     case 'start': startExam(v); break;
     case 'review-exam': reviewExam(v, +t.dataset.i || 0); break;
     /* Restarting a run with answers in it wipes them, so the first click asks. */
@@ -1125,6 +1172,7 @@ root.addEventListener('click', ev => {
     case 'sign': { const d = draftFor(cur()); d[+t.dataset.pi].sign = v; render(); break; }
     case 'cell': { const row = draftFor(cur())[+t.dataset.pi][+t.dataset.r]; row[+t.dataset.c] = !row[+t.dataset.c]; render(); break; }
     case 'check': check(); break;
+    case 'hint': { const k = keyOf(cur()); S.hints[k] = (S.hints[k] || 0) + 1; render(); break; }
     case 'next': next(); break;
     case 'goto': case 'review': S.idx = +v; go('sheet'); break;
     case 'summary': go(S.mode === 'exam' ? 'results' : 'practiceDone'); break;
@@ -1139,7 +1187,7 @@ root.addEventListener('click', ev => {
       break;
     }
     case 'practice-topic': showBrief([+v], SKILLS[v].name); break;
-    case 'begin': startPractice(S.briefSlots.map(s => refsFor(s)), S.briefLabel); break;
+    case 'begin': startPractice(S.briefSlots, S.briefLabel); break;
     case 'reset-ask': S.confirmReset = true; render(); break;
     case 'reset': S.store = emptyStore(S.store.grading); saveStore(); S.menu = null; S.confirmReset = false; render(); break;
   }
