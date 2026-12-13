@@ -139,11 +139,36 @@ function checkQ(q, where, pts) {
 const SLOT_PTS = Object.fromEntries(EXAMS[0].questions.map(q => [q.slot, q.pts]));
 let fixedN = 0;
 [...EXAMS, ...DRILLS].forEach(e => e.questions.forEach(q => { if (!__ONLY || q.slot === __ONLY) { fixedN++; checkQ(q, e.id + ' Q' + q.slot, SLOT_PTS[q.slot]); } }));
+/* Exam variation coverage. Each generated question carries form: the variant tags it picked. Every tag listed here
+   is a way the real final varies that question type; each must turn up at least once over the seeds. */
+const FORMS = {
+  1: ['metals:1', 'metals:2', 'liqCpd', 'network'],
+  2: ['a:hydrate', 'a:plain', 'b:salt', 'b:acidSalt', 'c:metalOx', 'c:metalRed', 'c:cmpdOx', 'c:cmpdRed'],
+  3: ['a:numeral', 'b:molecular', 'c:polyatomic', 'd:acid'],
+  4: ['a:ionic', 'b:molecular', 'b:metalMolecular', 'c:one', 'c:multi', 'c:inCompound', 'd:anion'],
+  5: ['molecular', 'ionic', 'mineral4', 'withMolar'],
+  6: ['solidSolid', 'bothAq', 'mixed', 'excessThird', 'c:pct', 'c:left'],
+  7: ['a:freq', 'a:wave', 'b:molE', 'b:nuFromMolE', 'b:lamFromMolE', 'b:oneE', 'b:bond', 'b:count'],
+  8: ['a:main', 'a:pBlockHeavy', 'a:transition', 'a:group12', 'a:lanthanide', 'a:ion', 'b:oxyanion', 'b:complex', 'b:organic', 'b:binary', 'b:hydride'],
+  9: ['a:bp', 'a:bpHydride', 'b:atom', 'b:ion', 'c:period', 'c:group', 'd:period', 'd:mixed', 'e:length', 'e:strength'],
+  10: ['neutral', 'charged'],
+  11: ['precip', 'double', 'none', 'acidNone', 'neutral', 'gas', 'weak', 'solid', 'solidSulf', 'base', 'oxide'],
+  12: ['a:neutral', 'a:gas', 'a:weak', 'a:solid', 'a:weakSolid', 'a:base', 'b:precip', 'b:fluoride'],
+  13: ['b:same', 'b:given', 'P:atm', 'P:mmHg', 'P:kPa', 'T:K', 'T:C'],
+  14: ['a:one', 'a:two', 'a:recomb', 'b:left', 'b:gone', 'b:mass', 'b:time', 'b:age', 'b:half', 'b:geo'],
+  15: ['simple', 'amphi', 'saltFirst', 'acidFirst', 'distractorKa', 'pKa'],
+  16: ['a:Ka', 'a:pKa', 'a:quad', 'b:conc', 'b:mass', 'b:full', 'b:diOH'],
+  17: ['oxidant:permanganate', 'oxidant:halogen', 'oxidant:hypochlorite', 'oxidant:peroxide', 'oxidant:other', 'disproportion', 'showOH'],
+  18: ['a:metal', 'a:battery', 'a:inert', 'b:metal', 'b:ionion', 'b:halogen', 'b:salt', 'c:oxidizing', 'c:reducing'],
+  19: ['fluoride', 'twoHalides', 'inertAnion', 'salts'],
+  20: ['name:alkane', 'name:alcohol', 'mech:Electrophilic', 'mech:Nucleophilic', 'mech:Radical', 'mech:Concerted', 'rdsAddRadical']
+};
+const forms = {}, combos = {};
 let genN = 0;
 const gslots = Object.keys(GENS).map(Number).filter(s => !__ONLY || s === __ONLY);
 const prompts = {};
 gslots.forEach(s => {
-  prompts[s] = new Set();
+  prompts[s] = new Set(); forms[s] = new Set(); combos[s] = new Set();
   for (let seed = 1; seed <= __SEEDS; seed++) {
     let q, q2;
     try { q = GENS[s](rngFrom(seed)); q2 = GENS[s](rngFrom(seed)); } catch (e) { errs.push('G' + s + ' seed ' + seed + ': threw ' + e.stack.split('\n').slice(0, 3).join(' ')); continue; }
@@ -152,11 +177,15 @@ gslots.forEach(s => {
     if (JSON.stringify(q) !== JSON.stringify(q2)) errs.push('G' + s + ' seed ' + seed + ': not deterministic');
     checkQ(q, 'G' + s + ' seed ' + seed, SLOT_PTS[s]);
     prompts[s].add(q.prompt + JSON.stringify(q.data || '') + JSON.stringify(q.parts.map(p => [p.label, p.rows, p.items, p.options])));
+    if (!Array.isArray(q.form) || !q.form.length) errs.push('G' + s + ' seed ' + seed + ': no form tags');
+    else { q.form.forEach(f => forms[s].add(f)); combos[s].add(q.form.slice().sort().join('|')); }
   }
+  (FORMS[s] || []).filter(f => !forms[s].has(f)).forEach(f => errs.push('G' + s + ': form ' + f + ' never generated in ' + __SEEDS + ' seeds'));
 });
 const missing = Object.keys(SKILLS).map(Number).filter(s => !GENS[s] && (!__ONLY || s === __ONLY));
 console.log('Fixed questions checked: ' + fixedN + '. Generated: ' + genN + ' (' + gslots.length + ' slots).');
-gslots.forEach(s => console.log('  G' + s + ': ' + prompts[s].size + ' distinct of ' + __SEEDS));
+gslots.forEach(s => console.log('  G' + s + ': ' + prompts[s].size + ' distinct of ' + __SEEDS + '; ' + combos[s].size + ' form combinations, ' +
+  (FORMS[s] || []).filter(f => forms[s].has(f)).length + '/' + (FORMS[s] || []).length + ' exam variations'));
 if (missing.length) console.log('No generator for slots: ' + missing.join(', '));
 const shown = errs.slice(0, 60);
 shown.forEach(e => console.log('FAIL ' + e));
